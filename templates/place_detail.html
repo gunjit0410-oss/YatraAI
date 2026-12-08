@@ -21,7 +21,7 @@
                     <img src="{{ place.image_url }}" style="width: 100%; height: 100%; object-fit: cover;" alt="{{ place.name }}">
                     <div style="position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(to top, rgba(0,0,0,0.85), transparent); padding: 2rem; color: white;">
                         <span class="badge bg-warning text-dark fw-bold mb-2">{{ place.category }}</span>
-                        {% if place.is_hidden_gem %}
+                        {% if FEATURE_FLAGS.ENABLE_HIDDEN_GEMS and place.is_hidden_gem %}
                         <span class="badge bg-emerald text-white fw-bold mb-2 ms-1" style="background-color: #059669;"><i class="fas fa-gem me-1"></i> Hidden Gem</span>
                         {% endif %}
                         <h1 class="fw-extrabold display-6 mb-1">{{ place.name }}</h1>
@@ -52,7 +52,7 @@
                         <small class="text-muted d-block">Overall Rating</small>
                         <span class="fw-bold fs-4 text-dark"><i class="fas fa-star text-warning me-1"></i> {{ place.rating }} <span class="fs-6 text-muted">/ 5</span></span>
                     </div>
-                    {% if place.is_hidden_gem %}
+                    {% if FEATURE_FLAGS.ENABLE_HIDDEN_GEMS and place.is_hidden_gem %}
                     <div class="text-end">
                         <small class="text-muted d-block">Sustainability</small>
                         <span class="badge bg-success px-3 py-2 fw-bold"><i class="fas fa-leaf me-1"></i> {{ place.sustainability_score }}/10</span>

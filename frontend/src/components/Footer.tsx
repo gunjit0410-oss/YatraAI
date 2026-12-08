@@ -18,12 +18,12 @@ export const Footer: React.FC = () => {
         </div>
 
         <div>
-          <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 mb-3">Key Technologies</h4>
+          <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 mb-3">Travel Experiences</h4>
           <ul className="text-xs text-slate-600 flex flex-col gap-2 font-semibold">
-            <li>React 19 & TypeScript</li>
-            <li>Framer Motion & Leaflet Maps</li>
-            <li>Swiper.js & Lenis Inertia Scroll</li>
-            <li>Gemini 3.6 Flash AI & Offline Engine</li>
+            <li>Heritage & Royal Palaces</li>
+            <li>Nature & Hill Stations</li>
+            <li>Spiritual & Sacred Ghats</li>
+            <li>Coastal Beaches & Wildlife</li>
           </ul>
         </div>
 
@@ -32,22 +32,17 @@ export const Footer: React.FC = () => {
           <ul className="text-xs text-slate-600 flex flex-col gap-2 font-semibold">
             <li>Golden Triangle (Delhi-Jaipur-Agra)</li>
             <li>Kerala Backwaters & Tea Gardens</li>
-            <li>Himachal Snow & Pass Treks</li>
+            <li>Himachal Mountain & Valley Trails</li>
             <li>Varanasi & Kedarnath Spiritual Circuit</li>
           </ul>
         </div>
 
         <div className="flex flex-col gap-3">
-          <h4 className="text-xs font-black uppercase tracking-wider text-slate-900">Repository</h4>
-          <a
-            href="https://github.com/gunjit0410-oss/YatraAI"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs font-bold text-amber-600 hover:text-amber-700"
-          >
-            github.com/gunjit0410-oss/YatraAI
-          </a>
-          <p className="text-[11px] text-slate-500 font-medium">
+          <h4 className="text-xs font-black uppercase tracking-wider text-slate-900">Plan With Confidence</h4>
+          <p className="text-xs text-slate-600 leading-relaxed font-semibold">
+            Curated destinations, day-by-day route schedules, and clear trip budget estimates designed for travelers across India.
+          </p>
+          <p className="text-[11px] text-amber-700 font-bold">
             Crafted with passion for Indian Tourism.
           </p>
         </div>
@@ -55,7 +50,7 @@ export const Footer: React.FC = () => {
 
       <div className="max-w-7xl mx-auto border-t border-slate-100 mt-8 pt-6 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 font-bold gap-2">
         <span>© 2026 YatraAI. All rights reserved.</span>
-        <span>Built with React, Framer Motion & Django REST API</span>
+        <span>Thoughtfully Planned Journeys. Meaningful Discoveries.</span>
       </div>
     </footer>
   );

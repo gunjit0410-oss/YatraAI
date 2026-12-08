@@ -12,8 +12,10 @@ import {
   Volume2,
   Square,
   Globe,
+  Calendar,
 } from 'lucide-react';
 import { getPlaceImage } from '../utils/imageMapper';
+import { FEATURES } from '../config/features';
 
 export interface Place {
   id: number;
@@ -68,6 +70,10 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({
 
   const rotateX = useTransform(y, [-100, 100], [8, -8]);
   const rotateY = useTransform(x, [-100, 100], [-8, 8]);
+
+  useEffect(() => {
+    setFav(isFavourite);
+  }, [isFavourite]);
 
   useEffect(() => {
     return () => {
@@ -204,7 +210,7 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({
         </span>
 
         {/* Hidden Gem Badge */}
-        {place.is_hidden_gem && (
+        {FEATURES.ENABLE_HIDDEN_GEMS && place.is_hidden_gem && (
           <span className="absolute top-4 right-14 bg-emerald-500 text-white font-black text-[11px] px-2.5 py-1 rounded-full flex items-center gap-1 shadow-md animate-pulse">
             <Gem className="w-3 h-3 fill-white" />
             Gem
@@ -225,64 +231,66 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({
         </motion.button>
 
         {/* Multi-Language Audio Narration Controls */}
-        <div className="absolute bottom-3 right-4 flex items-center gap-1.5 z-10">
-          {/* Language Selector Trigger */}
-          <div className="relative">
+        {FEATURES.ENABLE_VOICE_NARRATION && (
+          <div className="absolute bottom-3 right-4 flex items-center gap-1.5 z-10">
+            {/* Language Selector Trigger */}
+            <div className="relative">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowLangMenu(!showLangMenu);
+                }}
+                className="bg-black/60 hover:bg-black/80 backdrop-blur-md text-amber-300 font-black text-[10px] px-2 py-1 rounded-lg flex items-center gap-1 border border-white/20 shadow-md transition-colors cursor-pointer"
+              >
+                <Globe className="w-3 h-3 text-amber-400" />
+                <span>{selectedLang.label}</span>
+              </button>
+
+              {/* Language Menu Dropdown */}
+              {showLangMenu && (
+                <div className="absolute bottom-8 right-0 bg-slate-900/95 backdrop-blur-xl border border-white/20 rounded-xl p-1.5 shadow-xl flex flex-col gap-1 w-28 text-left z-30">
+                  {LANGUAGES.map((lang) => (
+                    <button
+                      key={lang.label}
+                      onClick={(e) => handleSelectLang(e, lang)}
+                      className={`text-[11px] font-bold px-2 py-1 rounded-lg text-left transition-colors flex items-center justify-between cursor-pointer ${
+                        selectedLang.label === lang.label
+                          ? 'bg-amber-500 text-white font-extrabold'
+                          : 'text-slate-200 hover:bg-white/10'
+                      }`}
+                    >
+                      <span>{lang.name}</span>
+                      <span className="text-[9px] opacity-75">{lang.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Speak / Stop Button */}
             <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowLangMenu(!showLangMenu);
-              }}
-              className="bg-black/60 hover:bg-black/80 backdrop-blur-md text-amber-300 font-black text-[10px] px-2 py-1 rounded-lg flex items-center gap-1 border border-white/20 shadow-md transition-colors cursor-pointer"
+              onClick={handleToggleSpeak}
+              title={isSpeaking ? 'Stop Narration' : `Listen in ${selectedLang.name}`}
+              className={`backdrop-blur-md text-white font-bold text-xs px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-md transition-all cursor-pointer ${
+                isSpeaking
+                  ? 'bg-rose-600 hover:bg-rose-700 animate-pulse border border-rose-400'
+                  : 'bg-black/60 hover:bg-amber-600 border border-white/10'
+              }`}
             >
-              <Globe className="w-3 h-3 text-amber-400" />
-              <span>{selectedLang.label}</span>
+              {isSpeaking ? (
+                <>
+                  <Square className="w-3 h-3 fill-white" />
+                  <span>Stop</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 className="w-3.5 h-3.5 text-amber-300" />
+                  <span>Listen</span>
+                </>
+              )}
             </button>
-
-            {/* Language Menu Dropdown */}
-            {showLangMenu && (
-              <div className="absolute bottom-8 right-0 bg-slate-900/95 backdrop-blur-xl border border-white/20 rounded-xl p-1.5 shadow-xl flex flex-col gap-1 w-28 text-left z-30">
-                {LANGUAGES.map((lang) => (
-                  <button
-                    key={lang.label}
-                    onClick={(e) => handleSelectLang(e, lang)}
-                    className={`text-[11px] font-bold px-2 py-1 rounded-lg text-left transition-colors flex items-center justify-between cursor-pointer ${
-                      selectedLang.label === lang.label
-                        ? 'bg-amber-500 text-white font-extrabold'
-                        : 'text-slate-200 hover:bg-white/10'
-                    }`}
-                  >
-                    <span>{lang.name}</span>
-                    <span className="text-[9px] opacity-75">{lang.label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
-
-          {/* Speak / Stop Button */}
-          <button
-            onClick={handleToggleSpeak}
-            title={isSpeaking ? 'Stop Narration' : `Listen in ${selectedLang.name}`}
-            className={`backdrop-blur-md text-white font-bold text-xs px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-md transition-all cursor-pointer ${
-              isSpeaking
-                ? 'bg-rose-600 hover:bg-rose-700 animate-pulse border border-rose-400'
-                : 'bg-black/60 hover:bg-amber-600 border border-white/10'
-            }`}
-          >
-            {isSpeaking ? (
-              <>
-                <Square className="w-3 h-3 fill-white" />
-                <span>Stop</span>
-              </>
-            ) : (
-              <>
-                <Volume2 className="w-3.5 h-3.5 text-amber-300" />
-                <span>Listen</span>
-              </>
-            )}
-          </button>
-        </div>
+        )}
 
         {/* Rating Floating Tag */}
         <div className="absolute bottom-3 left-4 flex items-center gap-1 bg-amber-500 text-white font-black text-xs px-2.5 py-1 rounded-lg shadow-md">
@@ -326,10 +334,17 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({
 
         {/* Action Link Footer */}
         <div className="flex items-center justify-between pt-2 border-t border-slate-100 mt-1">
-          <div className="flex items-center gap-1 text-[11px] text-amber-700 font-bold">
-            <Sparkles className="w-3 h-3 text-amber-500" />
-            Eco Score: {place.sustainability_score}/10
-          </div>
+          {FEATURES.ENABLE_HIDDEN_GEMS ? (
+            <div className="flex items-center gap-1 text-[11px] text-amber-700 font-bold">
+              <Sparkles className="w-3 h-3 text-amber-500" />
+              Eco Score: {place.sustainability_score}/10
+            </div>
+          ) : (
+            <div className="flex items-center gap-1 text-[11px] text-amber-700 font-bold truncate max-w-[65%]">
+              <Calendar className="w-3 h-3 text-amber-500 flex-shrink-0" />
+              <span className="truncate">{place.best_time || 'Oct - Mar'}</span>
+            </div>
+          )}
           <span className="text-xs font-bold text-slate-600 group-hover:text-amber-600 flex items-center gap-1 transition-colors">
             Details <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
           </span>

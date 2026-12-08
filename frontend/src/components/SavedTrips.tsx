@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Bookmark, Calendar, IndianRupee, MapPin, Trash2, ArrowRight } from 'lucide-react';
+import { Bookmark, Calendar, IndianRupee, MapPin, Trash2, ArrowRight, Heart } from 'lucide-react';
 import type { AIItineraryResponse } from './ItineraryView';
+import { PlaceCard } from './PlaceCard';
+import type { Place } from './PlaceCard';
 
 interface SavedTripItem {
   id: number;
@@ -15,17 +17,32 @@ interface SavedTripItem {
 
 interface SavedTripsProps {
   onLoadItinerary: (itinerary: AIItineraryResponse) => void;
+  onSelectPlace?: (place: Place) => void;
+  favouriteIds?: number[];
+  onToggleFavourite?: (id: number) => void;
 }
 
-export const SavedTrips: React.FC<SavedTripsProps> = ({ onLoadItinerary }) => {
+export const SavedTrips: React.FC<SavedTripsProps> = ({
+  onLoadItinerary,
+  onSelectPlace,
+  favouriteIds = [],
+  onToggleFavourite,
+}) => {
   const [trips, setTrips] = useState<SavedTripItem[]>([]);
+  const [favourites, setFavourites] = useState<Place[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchSavedTrips = async () => {
+  const fetchSavedData = async () => {
     try {
-      const res = await axios.get('/api/my-trips/');
-      if (res.data && Array.isArray(res.data.trips)) {
-        setTrips(res.data.trips);
+      const [tripsRes, favsRes] = await Promise.all([
+        axios.get('/api/my-trips/'),
+        axios.get('/api/favourites/'),
+      ]);
+      if (tripsRes.data && Array.isArray(tripsRes.data.trips)) {
+        setTrips(tripsRes.data.trips);
+      }
+      if (favsRes.data && Array.isArray(favsRes.data.favourites)) {
+        setFavourites(favsRes.data.favourites);
       }
     } catch (err) {
       console.error('Failed to load saved trips:', err);
@@ -35,8 +52,8 @@ export const SavedTrips: React.FC<SavedTripsProps> = ({ onLoadItinerary }) => {
   };
 
   useEffect(() => {
-    fetchSavedTrips();
-  }, []);
+    fetchSavedData();
+  }, [favouriteIds]);
 
   const deleteTrip = async (id: number) => {
     try {
@@ -54,7 +71,7 @@ export const SavedTrips: React.FC<SavedTripsProps> = ({ onLoadItinerary }) => {
           <Bookmark className="w-3.5 h-3.5 text-amber-600" /> Your Saved Itineraries
         </div>
         <h1 className="text-3xl font-black text-slate-900">My Saved Trips</h1>
-        <p className="text-xs text-slate-500 font-semibold mt-1">Re-visit and manage your saved 3D itineraries</p>
+        <p className="text-xs text-slate-500 font-semibold mt-1">Re-visit and manage your saved travel itineraries and favourite destinations</p>
       </div>
 
       {loading ? (
@@ -65,7 +82,7 @@ export const SavedTrips: React.FC<SavedTripsProps> = ({ onLoadItinerary }) => {
         <div className="glass-panel p-12 rounded-3xl text-center border border-slate-200 bg-white shadow-sm flex flex-col items-center gap-3">
           <Bookmark className="w-12 h-12 text-slate-400" />
           <h3 className="text-lg font-bold text-slate-900">No Saved Trips Yet</h3>
-          <p className="text-xs text-slate-500 font-semibold">Generate an AI trip itinerary and click "Save Trip" to save it here!</p>
+          <p className="text-xs text-slate-500 font-semibold">Create a trip itinerary and click "Save Trip" to save it here!</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -101,12 +118,33 @@ export const SavedTrips: React.FC<SavedTripsProps> = ({ onLoadItinerary }) => {
 
               <button
                 onClick={() => t.itinerary_json && onLoadItinerary(t.itinerary_json)}
-                className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs shadow-md shadow-amber-500/20 transition-all"
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs shadow-md shadow-amber-500/20 transition-all cursor-pointer"
               >
-                View 3D Itinerary <ArrowRight className="w-4 h-4" />
+                View Itinerary <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Favourite Destinations Section */}
+      {favourites.length > 0 && (
+        <div className="flex flex-col gap-5 pt-4 border-t border-slate-200">
+          <div className="flex items-center gap-2">
+            <Heart className="w-5 h-5 text-rose-500 fill-rose-500" />
+            <h2 className="text-2xl font-black text-slate-900">Favourite Destinations</h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {favourites.map((place) => (
+              <PlaceCard
+                key={place.id}
+                place={place}
+                onSelect={onSelectPlace}
+                isFavourite={true}
+                onToggleFavourite={onToggleFavourite}
+              />
+            ))}
+          </div>
         </div>
       )}
     </div>

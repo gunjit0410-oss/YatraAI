@@ -7,7 +7,7 @@
                     <img src="{% static 'images/logo.png' %}" alt="YatraAI Logo" height="52" style="height: 52px; width: auto; object-fit: contain;" class="rounded-3 shadow-sm">
                 </div>
                 <p class="text-secondary small">
-                    Empowering tourists with intelligent, personalized journey discovery and AI-assisted day-wise itinerary generation across Incredible India.
+                    Empowering travelers with thoughtful journey discovery, budget estimation, and day-wise itinerary planning across Incredible India.
                 </p>
                 <div class="d-flex gap-3 text-warning">
                     <i class="fab fa-twitter fs-5"></i>
@@ -22,7 +22,9 @@
                     <li class="mb-2"><a href="{% url 'home' %}" class="text-decoration-none text-secondary">Home</a></li>
                     <li class="mb-2"><a href="{% url 'explore' %}" class="text-decoration-none text-secondary">Explore Places</a></li>
                     <li class="mb-2"><a href="{% url 'plan_trip' %}" class="text-decoration-none text-secondary">Plan My Trip</a></li>
+                    {% if FEATURE_FLAGS.ENABLE_HIDDEN_GEMS %}
                     <li class="mb-2"><a href="{% url 'hidden_gems' %}" class="text-decoration-none text-secondary">Hidden Gems</a></li>
+                    {% endif %}
                 </ul>
             </div>
             <div class="col-6 col-lg-3">
@@ -35,17 +37,17 @@
                 </ul>
             </div>
             <div class="col-lg-3">
-                <h6 class="text-white fw-bold mb-3">SIH Hackathon Prototype</h6>
+                <h6 class="text-white fw-bold mb-3">Curated Travel Experiences</h6>
                 <p class="text-secondary small mb-2">
-                    Developed for Smart India Hackathon tourism problem statement. Demonstration round complete working prototype.
+                    Discover iconic cultural wonders, plan multi-day routes with ease, and manage your travel budget in one place.
                 </p>
-                <div class="badge bg-secondary p-2"><i class="fas fa-microchip me-1"></i> Django + Gemini AI + Leaflet</div>
+                <div class="badge bg-secondary p-2"><i class="fas fa-compass me-1"></i> Curated Across India</div>
             </div>
         </div>
         <hr class="border-secondary opacity-25">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-center text-secondary small">
-            <div>&copy; 2026 YatraAI Tourism Platform. Built for SIH Prototype.</div>
-            <div class="mt-2 mt-md-0">Personalized Tourism Discovery & AI Itinerary Platform</div>
+            <div>&copy; 2026 YatraAI. All rights reserved.</div>
+            <div class="mt-2 mt-md-0">Thoughtfully Planned Journeys. Meaningful Discoveries.</div>
         </div>
     </div>
 </footer>

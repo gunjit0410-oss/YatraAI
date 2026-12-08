@@ -148,6 +148,7 @@
     </div>
 </section>
 
+{% if FEATURE_FLAGS.ENABLE_HIDDEN_GEMS %}
 <!-- LESSER KNOWN WONDERS (Hidden Gems Carousel Section) -->
 <section class="section-watermark-wrapper bg-white">
     <div class="section-watermark-title" style="font-size: 5.5rem;">LESSER KNOWN WONDERS</div>
@@ -183,6 +184,7 @@
         </div>
     </div>
 </section>
+{% endif %}
 
 <!-- Call to Action Section -->
 <section class="py-5 bg-warning text-dark text-center">
@@ -218,6 +220,7 @@
             }
         });
 
+        {% if FEATURE_FLAGS.ENABLE_HIDDEN_GEMS %}
         // Initialize Swiper.js for Hidden Gems
         new Swiper('.gemsSwiper', {
             slidesPerView: 1,
@@ -232,6 +235,7 @@
                 1024: { slidesPerView: 3 }
             }
         });
+        {% endif %}
 
         // Hero Background Carousel & Interactive Category Ticker
         const heroSlides = document.querySelectorAll('.hero-bg-slide');

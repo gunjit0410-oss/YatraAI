@@ -45,7 +45,7 @@ def generate_fallback_itinerary(preferences: dict, recommended_places: list) -> 
             f"Day {day}: Scenic Nature & Local Traditions",
             f"Day {day}: Heritage Walking Trails & Culinary Discoveries",
             f"Day {day}: Leisure, Shopping & Sunset Viewpoints",
-            f"Day {day}: Hidden Gems & Local Experiences"
+            f"Day {day}: Regional Highlights & Local Experiences"
         ]
 
         title = day_titles[(day - 1) % len(day_titles)]
@@ -88,17 +88,24 @@ def generate_fallback_itinerary(preferences: dict, recommended_places: list) -> 
             }
         })
 
+    flags = getattr(settings, 'FEATURE_FLAGS', {})
+    source_label = (
+        "Personalized Travel Planner"
+        if not flags.get('ENABLE_ADVANCED_AI_RECOMMENDATIONS', True)
+        else "Smart Rule Engine (Offline Fallback)"
+    )
+
     return {
         "days": days_list,
         "summary": f"Curated {num_days}-day itinerary for {dest} tailored for {preferences.get('travel_type', 'Friends')} traveling with a {pace.lower()} pace focusing on {interests}.",
-        "source": "Smart Rule Engine (Offline Fallback)"
+        "source": source_label
     }
 
 
 def generate_ai_itinerary(preferences: dict, recommended_places: list) -> dict:
     """
-    Generates a personalized day-wise itinerary using Gemini LLM API if key is present,
-    else seamlessly defaults to local deterministic fallback generator.
+    Generates a personalized day-wise itinerary using Gemini LLM API if enabled & key is present,
+    else seamlessly defaults to local deterministic generator.
     """
     if not recommended_places:
         return {
@@ -107,6 +114,10 @@ def generate_ai_itinerary(preferences: dict, recommended_places: list) -> dict:
             "no_places": True,
             "source": "System Notification"
         }
+
+    flags = getattr(settings, 'FEATURE_FLAGS', {})
+    if not flags.get('ENABLE_ADVANCED_AI_RECOMMENDATIONS', True):
+        return generate_fallback_itinerary(preferences, recommended_places)
 
     api_key = getattr(settings, 'AI_API_KEY', '') or os.getenv('AI_API_KEY', '')
 

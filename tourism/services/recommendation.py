@@ -1,5 +1,19 @@
+from django.conf import settings
 from django.db.models import Q
 from tourism.models import TouristPlace
+
+
+def get_active_places_queryset():
+    """Returns curated destination subset in Minor Project Mode or all places otherwise."""
+    qs = TouristPlace.objects.all()
+    if getattr(settings, 'MINOR_PROJECT_MODE', False):
+        curated = getattr(settings, 'CURATED_MINOR_PLACES', [])
+        if curated:
+            filtered = qs.filter(name__in=curated)
+            if filtered.exists():
+                return filtered
+        return qs[:20]
+    return qs
 
 
 def score_place_for_user(place: TouristPlace, preferences: dict) -> dict:
@@ -96,11 +110,31 @@ def score_place_for_user(place: TouristPlace, preferences: dict) -> dict:
         travel_type_score = 1.0
 
     # 6. Rating & Hidden Gem Bonus (10%)
-    rating_score = (place.rating / 5.0)
-    hidden_gem_bonus = 0.12 if (prefer_hidden and place.is_hidden_gem) else (0.06 if place.is_hidden_gem else 0.0)
+    flags = getattr(settings, 'FEATURE_FLAGS', {})
+    enable_hidden_gems = flags.get('ENABLE_HIDDEN_GEMS', True)
+    enable_advanced_ai = flags.get('ENABLE_ADVANCED_AI_RECOMMENDATIONS', True)
 
-    if place.is_hidden_gem:
-        reasons.append("Hidden Gem Destination ✨")
+    rating_score = (place.rating / 5.0)
+    hidden_gem_bonus = 0.0
+    if enable_hidden_gems:
+        hidden_gem_bonus = 0.12 if (prefer_hidden and place.is_hidden_gem) else (0.06 if place.is_hidden_gem else 0.0)
+        if place.is_hidden_gem:
+            reasons.append("Hidden Gem Destination ✨")
+
+    if not enable_advanced_ai:
+        # Simplified interest & destination matching for Minor Project version
+        simple_score = (
+            (interest_score * 0.45) +
+            (dest_score * 0.25) +
+            (budget_score * 0.20) +
+            (rating_score * 0.10)
+        )
+        match_percentage = round(min(100.0, max(50.0, simple_score * 100.0)), 1)
+        return {
+            'place': place,
+            'score': match_percentage,
+            'reasons': reasons[:3] if reasons else ['Matches your travel preferences'],
+        }
 
     # Weighted final score calculation
     final_score = (
@@ -129,7 +163,7 @@ def get_recommendations(preferences: dict, limit: int = 10) -> list:
     If no places exist for the requested destination, returns an empty list.
     """
     dest = preferences.get('destination', '').strip()
-    qs = TouristPlace.objects.all()
+    qs = get_active_places_queryset()
 
     # Filter strictly by destination state/city if specified
     if dest:

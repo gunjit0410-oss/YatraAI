@@ -12,9 +12,16 @@ import { Sparkles, ChevronLeft, ChevronRight } from 'lucide-react';
 interface FeaturedSliderProps {
   places: Place[];
   onSelectPlace?: (place: Place) => void;
+  favouriteIds?: number[];
+  onToggleFavourite?: (id: number) => void;
 }
 
-export const FeaturedSlider: React.FC<FeaturedSliderProps> = ({ places, onSelectPlace }) => {
+export const FeaturedSlider: React.FC<FeaturedSliderProps> = ({
+  places,
+  onSelectPlace,
+  favouriteIds = [],
+  onToggleFavourite,
+}) => {
   if (!places || places.length === 0) return null;
 
   return (
@@ -74,7 +81,12 @@ export const FeaturedSlider: React.FC<FeaturedSliderProps> = ({ places, onSelect
       >
         {places.map((place) => (
           <SwiperSlide key={place.id} className="h-auto">
-            <PlaceCard place={place} onSelect={onSelectPlace} />
+            <PlaceCard
+              place={place}
+              onSelect={onSelectPlace}
+              isFavourite={favouriteIds.includes(place.id)}
+              onToggleFavourite={onToggleFavourite}
+            />
           </SwiperSlide>
         ))}
       </Swiper>

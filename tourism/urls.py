@@ -31,6 +31,11 @@ urlpatterns = [
     path('api/chat/', views.api_chat_view, name='api_chat'),
     path('api/feedback/', views.api_feedback_view, name='api_feedback'),
     path('api/nearby-hotels/', views.api_nearby_hotels_view, name='api_nearby_hotels'),
+    path('api/save-trip/', views.api_save_trip_view, name='api_save_trip'),
+    path('api/my-trips/', views.api_my_trips_view, name='api_my_trips'),
+    path('api/delete-trip/<int:pk>/', views.api_delete_trip_view, name='api_delete_trip'),
+    path('api/favourites/', views.api_favourites_list_view, name='api_favourites_list'),
+    path('api/toggle-favourite/<int:place_id>/', views.api_toggle_favourite_view, name='api_toggle_favourite'),
 ]
 
 

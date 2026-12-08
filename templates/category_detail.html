@@ -62,7 +62,7 @@
                         <span class="badge position-absolute top-0 start-0 m-3 px-3 py-1 rounded-pill fw-bold text-dark bg-warning">
                             {{ place.category }}
                         </span>
-                        {% if place.is_hidden_gem %}
+                        {% if FEATURE_FLAGS.ENABLE_HIDDEN_GEMS and place.is_hidden_gem %}
                         <span class="badge position-absolute top-0 end-0 m-3 px-3 py-1 rounded-pill fw-bold text-white bg-danger">
                             <i class="fas fa-gem me-1"></i> Offbeat
                         </span>

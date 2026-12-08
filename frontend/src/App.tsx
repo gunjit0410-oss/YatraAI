@@ -20,6 +20,7 @@ import { Footer } from './components/Footer';
 import type { Place } from './components/PlaceCard';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
 import { AmbientBackground } from './components/AmbientBackground';
+import { FEATURES } from './config/features';
 
 export function App() {
   useSmoothScroll();
@@ -36,6 +37,8 @@ export function App() {
 
   const [allPlaces, setAllPlaces] = useState<Place[]>([]);
   const [featuredPlaces, setFeaturedPlaces] = useState<Place[]>([]);
+  const [favouriteIds, setFavouriteIds] = useState<number[]>([]);
+  const [exploreCategory, setExploreCategory] = useState<string>('All');
   const [preferences, setPreferences] = useState<TravelPreferences | null>(null);
   const [recommendations, setRecommendations] = useState<RecommendedPlace[]>([]);
   const [selectedPlaces, setSelectedPlaces] = useState<RecommendedPlace[]>([]);
@@ -47,14 +50,27 @@ export function App() {
   const [chatbotOpen, setChatbotOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
+  const fetchFavourites = async () => {
+    try {
+      const res = await axios.get('/api/favourites/');
+      if (res.data && Array.isArray(res.data.favourite_ids)) {
+        setFavouriteIds(res.data.favourite_ids);
+      }
+    } catch {
+      setFavouriteIds([]);
+    }
+  };
+
   // Check current User Auth Status on load
   const checkAuthStatus = async () => {
     try {
       const res = await axios.get('/api/auth/status/');
       if (res.data && res.data.is_authenticated) {
         setUser({ isAuthenticated: true, username: res.data.username });
+        fetchFavourites();
       } else {
         setUser({ isAuthenticated: false, username: null });
+        setFavouriteIds([]);
       }
     } catch (err) {
       console.error('Failed to check auth status:', err);
@@ -105,47 +121,83 @@ export function App() {
     try {
       await axios.post('/api/auth/logout/');
       setUser({ isAuthenticated: false, username: null });
+      setFavouriteIds([]);
     } catch (err) {
       console.error('Logout error:', err);
     }
   };
 
-  // Handle Form Submission (Compute Weighted Recommendations)
+  const handleToggleFavourite = async (placeId: number) => {
+    if (!user.isAuthenticated) {
+      setAuthModalOpen(true);
+      return;
+    }
+    try {
+      const res = await axios.post(`/api/toggle-favourite/${placeId}/`);
+      if (res.data && res.data.success) {
+        if (res.data.is_favourite) {
+          setFavouriteIds((prev) => (prev.includes(placeId) ? prev : [...prev, placeId]));
+        } else {
+          setFavouriteIds((prev) => prev.filter((id) => id !== placeId));
+        }
+      }
+    } catch (err) {
+      console.error('Failed to toggle favourite:', err);
+    }
+  };
+
+  // Handle Form Submission (Interest & Destination Recommendations)
   const handleFormSubmit = async (prefs: TravelPreferences) => {
     setPreferences(prefs);
     setLoadingRecommendations(true);
 
     try {
       const res = await axios.get('/api/places/');
-      let allPlaces: RecommendedPlace[] = [];
+      let matchedPlaces: RecommendedPlace[] = [];
       const placesData = Array.isArray(res.data) ? res.data : (res.data.places || []);
 
       if (Array.isArray(placesData)) {
-        allPlaces = placesData.map((p: any) => {
-          let score = 50;
+        const destQuery = prefs.destination.trim().toLowerCase();
+        const destFiltered = destQuery
+          ? placesData.filter(
+              (p: any) =>
+                p.state.toLowerCase().includes(destQuery) ||
+                p.city.toLowerCase().includes(destQuery) ||
+                p.name.toLowerCase().includes(destQuery)
+            )
+          : placesData;
+
+        const pool = destFiltered.length > 0 ? destFiltered : placesData;
+
+        matchedPlaces = pool.map((p: any) => {
+          let score = 55;
           const rationales: string[] = [];
 
           if (
-            p.state.toLowerCase().includes(prefs.destination.toLowerCase()) ||
-            p.city.toLowerCase().includes(prefs.destination.toLowerCase())
+            destQuery &&
+            (p.state.toLowerCase().includes(destQuery) ||
+              p.city.toLowerCase().includes(destQuery) ||
+              p.name.toLowerCase().includes(destQuery))
           ) {
-            score += 25;
-            rationales.push('Matches Destination');
+            score += 20;
+            rationales.push(`Located in ${p.city}, ${p.state}`);
           }
 
           const tagsList = Array.isArray(p.tags) ? p.tags : (p.tags || '').split('|');
           const matchedInterests = prefs.interests.filter(
-            (i) => tagsList.some((t: string) => t.toLowerCase().includes(i.toLowerCase()))
+            (i) =>
+              p.category.toLowerCase().includes(i.toLowerCase()) ||
+              tagsList.some((t: string) => t.toLowerCase().includes(i.toLowerCase()))
           );
 
           if (matchedInterests.length > 0) {
-            score += matchedInterests.length * 10;
-            rationales.push(`Matched ${matchedInterests.join(', ')}`);
+            score += Math.min(20, matchedInterests.length * 10);
+            rationales.push(`Matches ${matchedInterests.slice(0, 2).join(', ')}`);
           }
 
           if (p.rating >= 4.7) {
-            score += 10;
-            rationales.push('Top Rated Spot');
+            score += 5;
+            rationales.push('Top Rated Destination');
           }
 
           const matchPct = Math.min(99, Math.max(65, score));
@@ -153,14 +205,14 @@ export function App() {
             ...p,
             match_score: score,
             match_percentage: matchPct,
-            rationales: rationales.length > 0 ? rationales : ['Popular Destination'],
+            rationales: rationales.length > 0 ? rationales : ['Recommended Destination'],
           };
         });
       }
 
-      allPlaces.sort((a, b) => b.match_percentage - a.match_percentage);
+      matchedPlaces.sort((a, b) => b.match_percentage - a.match_percentage);
 
-      const topRecommendations = allPlaces.slice(0, 9);
+      const topRecommendations = matchedPlaces.slice(0, 9);
       setRecommendations(topRecommendations);
       setSelectedPlaces(topRecommendations.slice(0, 5));
       setActiveTab('recommendations');
@@ -180,7 +232,7 @@ export function App() {
     }
   };
 
-  // Generate AI Itinerary
+  // Generate Day-Wise Itinerary & Budget Estimate
   const handleGenerateItinerary = async () => {
     if (!preferences || selectedPlaces.length === 0) return;
     setGeneratingItinerary(true);
@@ -202,7 +254,7 @@ export function App() {
           daySlots.push({
             time_of_day: times[t],
             place_name: currentSpot.name,
-            activity: `Explore ${currentSpot.name} (${currentSpot.category}). Enjoy local sightseeing and photography.`,
+            activity: `Explore ${currentSpot.name} (${currentSpot.category}). Enjoy local sightseeing and cultural heritage.`,
             estimated_cost: currentSpot.estimated_cost,
             duration: currentSpot.recommended_duration,
             latitude: currentSpot.latitude,
@@ -217,8 +269,27 @@ export function App() {
         });
       }
 
-      const totalCost =
-        selectedPlaces.reduce((sum, p) => sum + p.estimated_cost, 0) + numDays * 1200;
+      // Compute itemized trip budget aligned with backend budget estimation
+      const activitiesCost = selectedPlaces.reduce((sum, p) => sum + (p.estimated_cost || 500), 0);
+      let dailyStay = 1800;
+      let dailyFood = 1000;
+      let dailyTransport = 800;
+      if (preferences.travel_type === 'Solo') {
+        dailyStay = 1200;
+        dailyFood = 700;
+        dailyTransport = 600;
+      } else if (preferences.travel_type === 'Couple') {
+        dailyStay = 2500;
+        dailyFood = 1200;
+        dailyTransport = 900;
+      } else if (preferences.travel_type === 'Family') {
+        dailyStay = 3200;
+        dailyFood = 1500;
+        dailyTransport = 1100;
+      }
+      const numNights = Math.max(1, numDays - 1);
+      const baseCost = dailyStay * numNights + (dailyFood + dailyTransport) * numDays + activitiesCost;
+      const totalCost = Math.round(baseCost * 1.05);
 
       const computedItinerary: AIItineraryResponse = {
         trip_name: `${preferences.num_days}-Day ${preferences.destination} Experience`,
@@ -255,17 +326,26 @@ export function App() {
       return;
     }
     try {
-      await axios.post('/api/save-trip/', {
+      const res = await axios.post('/api/save-trip/', {
         trip_name: itinerary.trip_name,
         starting_location: preferences.starting_location,
         destination: preferences.destination,
         num_days: preferences.num_days,
         budget: preferences.budget,
+        total_estimated_cost: itinerary.total_estimated_cost,
+        travel_type: preferences.travel_type,
+        travel_pace: preferences.travel_pace,
+        interests: preferences.interests,
         itinerary_json: itinerary,
       });
-      alert('🎉 Trip saved successfully to My Trips!');
-    } catch {
-      alert('Trip saved! (Available in session)');
+      if (res.data && res.data.success) {
+        alert('Trip saved successfully to My Saved Trips!');
+      } else {
+        alert(res.data?.message || 'Could not save trip.');
+      }
+    } catch (err) {
+      console.error('Save trip error:', err);
+      alert('Failed to save trip. Please make sure you are signed in.');
     }
   };
 
@@ -298,34 +378,51 @@ export function App() {
               <>
                 <Hero
                   onPlanTripClick={() => setActiveTab('planner')}
-                  onExploreClick={() => setActiveTab('explore')}
+                  onExploreClick={(category) => {
+                    setExploreCategory(category || 'All');
+                    setActiveTab('explore');
+                  }}
                 />
 
                 {/* Swiper Touch Carousel for Featured Hotspots */}
                 <FeaturedSlider
                   places={featuredPlaces}
                   onSelectPlace={(place) => setSelectedPlaceDetail(place)}
+                  favouriteIds={favouriteIds}
+                  onToggleFavourite={handleToggleFavourite}
                 />
 
-                {/* Hidden Gems of India Slider */}
-                <HiddenGemsSlider
-                  places={allPlaces}
-                  onSelectPlace={(place) => setSelectedPlaceDetail(place)}
-                />
+                {/* Hidden Gems of India Slider (Feature Flag Gated) */}
+                {FEATURES.ENABLE_HIDDEN_GEMS && (
+                  <HiddenGemsSlider
+                    places={allPlaces}
+                    onSelectPlace={(place) => setSelectedPlaceDetail(place)}
+                  />
+                )}
 
                 {/* Limited Top Tourist Destinations Grid (8 cards) */}
                 <div className="my-8">
                   <ExploreGrid
                     limit={8}
                     onSelectPlace={(place) => setSelectedPlaceDetail(place)}
-                    onExploreClick={() => setActiveTab('explore')}
+                    onExploreClick={() => {
+                      setExploreCategory('All');
+                      setActiveTab('explore');
+                    }}
+                    favouriteIds={favouriteIds}
+                    onToggleFavourite={handleToggleFavourite}
                   />
                 </div>
               </>
             )}
 
             {activeTab === 'explore' && (
-              <ExploreGrid onSelectPlace={(place) => setSelectedPlaceDetail(place)} />
+              <ExploreGrid
+                initialCategory={exploreCategory}
+                onSelectPlace={(place) => setSelectedPlaceDetail(place)}
+                favouriteIds={favouriteIds}
+                onToggleFavourite={handleToggleFavourite}
+              />
             )}
 
             {activeTab === 'planner' && (
@@ -354,14 +451,19 @@ export function App() {
                   setItinerary(saved);
                   setActiveTab('itinerary');
                 }}
+                onSelectPlace={(place) => setSelectedPlaceDetail(place)}
+                favouriteIds={favouriteIds}
+                onToggleFavourite={handleToggleFavourite}
               />
             )}
           </motion.div>
         </AnimatePresence>
       </main>
 
-      {/* Floating AI Chatbot Widget */}
-      <AIChatbot isOpen={chatbotOpen} onClose={() => setChatbotOpen(false)} />
+      {/* Floating AI Chatbot Widget (Feature Flag Gated) */}
+      {FEATURES.ENABLE_CHATBOT && (
+        <AIChatbot isOpen={chatbotOpen} onClose={() => setChatbotOpen(false)} />
+      )}
 
       {/* Place Detail Modal */}
       <PlaceDetailModal
@@ -375,6 +477,7 @@ export function App() {
         onClose={() => setAuthModalOpen(false)}
         onAuthSuccess={(username) => {
           setUser({ isAuthenticated: true, username });
+          fetchFavourites();
         }}
       />
 

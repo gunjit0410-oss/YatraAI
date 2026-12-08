@@ -4,19 +4,27 @@ import autoAnimate from '@formkit/auto-animate';
 import { PlaceCard } from './PlaceCard';
 import type { Place } from './PlaceCard';
 import { Search, Gem, Compass } from 'lucide-react';
+import { FEATURES } from '../config/features';
 
-const CATEGORIES = ['All', 'Heritage', 'Nature', 'Adventure', 'Spiritual', 'Wildlife', 'Beach', 'Hill Station'];
+const CATEGORIES = ['All', 'Heritage', 'Nature', 'Adventure', 'Spiritual', 'Wildlife', 'Beach', 'Hill Station', 'Culture'];
 
 export const ExploreGrid: React.FC<{
   onSelectPlace?: (place: Place) => void;
   limit?: number;
   onExploreClick?: () => void;
-}> = ({ onSelectPlace, limit, onExploreClick }) => {
+  initialCategory?: string;
+  favouriteIds?: number[];
+  onToggleFavourite?: (id: number) => void;
+}> = ({ onSelectPlace, limit, onExploreClick, initialCategory = 'All', favouriteIds = [], onToggleFavourite }) => {
   const [places, setPlaces] = useState<Place[]>([]);
   const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [onlyHiddenGems, setOnlyHiddenGems] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setSelectedCategory(initialCategory || 'All');
+  }, [initialCategory]);
 
   const parentRef = useRef<HTMLDivElement>(null);
 
@@ -49,7 +57,7 @@ export const ExploreGrid: React.FC<{
       p.city.toLowerCase().includes(search.toLowerCase()) ||
       p.state.toLowerCase().includes(search.toLowerCase());
     const matchesCategory = selectedCategory === 'All' || p.category === selectedCategory;
-    const matchesGem = !onlyHiddenGems || p.is_hidden_gem;
+    const matchesGem = !FEATURES.ENABLE_HIDDEN_GEMS || !onlyHiddenGems || p.is_hidden_gem;
     return matchesSearch && matchesCategory && matchesGem;
   });
 
@@ -82,17 +90,19 @@ export const ExploreGrid: React.FC<{
             />
           </div>
 
-          <button
-            onClick={() => setOnlyHiddenGems(!onlyHiddenGems)}
-            className={`w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 rounded-2xl border text-xs font-extrabold transition-all ${
-              onlyHiddenGems
-                ? 'bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-500/20'
-                : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-500/40'
-            }`}
-          >
-            <Gem className="w-4 h-4" />
-            Hidden Gems Only
-          </button>
+          {FEATURES.ENABLE_HIDDEN_GEMS && (
+            <button
+              onClick={() => setOnlyHiddenGems(!onlyHiddenGems)}
+              className={`w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 rounded-2xl border text-xs font-extrabold transition-all ${
+                onlyHiddenGems
+                  ? 'bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-500/20'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-500/40'
+              }`}
+            >
+              <Gem className="w-4 h-4" />
+              Hidden Gems Only
+            </button>
+          )}
         </div>
 
         {/* Category Chips */}
@@ -127,7 +137,12 @@ export const ExploreGrid: React.FC<{
           <div ref={parentRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {displayedPlaces.map((p) => (
               <div key={p.id}>
-                <PlaceCard place={p} onSelect={onSelectPlace} />
+                <PlaceCard
+                  place={p}
+                  onSelect={onSelectPlace}
+                  isFavourite={favouriteIds.includes(p.id)}
+                  onToggleFavourite={onToggleFavourite}
+                />
               </div>
             ))}
           </div>

@@ -14,7 +14,7 @@ DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 't')
 
 # Allowed Hosts & CSRF Settings for Vercel & Production
 ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '*').split(',')
-ALLOWED_HOSTS.extend(['.vercel.app', '.now.sh', 'localhost', '127.0.0.1'])
+ALLOWED_HOSTS.extend(['.vercel.app', '.now.sh', 'localhost', '127.0.0.1', 'testserver'])
 ALLOWED_HOSTS = list(set([h.strip() for h in ALLOWED_HOSTS if h.strip()]))
 
 CSRF_TRUSTED_ORIGINS = [
@@ -65,6 +65,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'tourism.context_processors.feature_flags',
             ],
         },
     },
@@ -146,6 +147,42 @@ LOGOUT_REDIRECT_URL = 'home'
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '') or os.getenv('AI_API_KEY', '')
 AI_API_KEY = GEMINI_API_KEY
 GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.6-flash')
+
+# Feature Flags (Minor Project Mode disables advanced modules while preserving backend code)
+MINOR_PROJECT_MODE = os.getenv('MINOR_PROJECT_MODE', 'True').lower() in ('true', '1', 't')
+
+FEATURE_FLAGS = {
+    'ENABLE_CHATBOT': not MINOR_PROJECT_MODE,
+    'ENABLE_VOICE_NARRATION': not MINOR_PROJECT_MODE,
+    'ENABLE_HIDDEN_GEMS': not MINOR_PROJECT_MODE,
+    'ENABLE_HOTEL_RECOMMENDATIONS': not MINOR_PROJECT_MODE,
+    'ENABLE_ADVANCED_AI_RECOMMENDATIONS': not MINOR_PROJECT_MODE,
+}
+
+# Curated 20 destinations displayed in Minor Project Mode across diverse Indian states & categories
+CURATED_MINOR_PLACES = [
+    'Amer Fort',
+    'Mehrangarh Fort',
+    'Alleppey Backwaters',
+    'Munnar Tea Gardens',
+    'Calangute & Baga Beach',
+    'Dudhsagar Waterfalls',
+    'Solang Valley',
+    'Rohtang Pass',
+    'Khajuraho Group of Temples',
+    'Kanha National Park & Tiger Reserve',
+    'Gateway of India & Marine Drive',
+    'Ajanta & Ellora Caves',
+    'Kedarnath & Badrinath Temples',
+    'Rishikesh Laxman Jhula & Yoga Ghats',
+    'Taj Mahal',
+    'Kashi Vishwanath & Ganga Ghats',
+    'Statue of Unity & Kevadia',
+    'Rann of Kutch Salt Desert',
+    'Meenakshi Amman Temple',
+    'Dal Lake & Shikara Rides',
+]
+
 
 
 

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Compass, Sparkles, Bookmark, Bot, Menu, X, Globe, User as UserIcon, LogOut, LogIn } from 'lucide-react';
+import { FEATURES } from '../config/features';
 
 interface NavbarProps {
   activeTab: string;
@@ -24,7 +25,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const navItems = [
     { id: 'home', label: 'Home', icon: Compass },
     { id: 'explore', label: 'Destinations', icon: Globe },
-    { id: 'planner', label: 'AI Planner', icon: Sparkles },
+    { id: 'planner', label: 'Plan Trip', icon: Sparkles },
     { id: 'saved', label: 'Saved Trips', icon: Bookmark },
   ];
 
@@ -42,12 +43,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="flex flex-col text-left">
             <span className="text-xl font-black tracking-tight text-slate-900 flex items-center gap-1.5">
               Yatra<span className="text-amber-600">AI</span>
-              <span className="text-[10px] font-extrabold uppercase bg-amber-500/10 text-amber-700 border border-amber-500/20 px-2 py-0.5 rounded-full tracking-wider">
-                AI Pro
-              </span>
             </span>
             <span className="text-[10px] font-semibold text-slate-500 tracking-wide">
-              Incredible India Travel OS
+              Incredible India Travel Planner
             </span>
           </div>
         </button>
@@ -76,13 +74,15 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Action Buttons & Auth */}
         <div className="hidden md:flex items-center gap-3">
-          <button
-            onClick={toggleChatbot}
-            className="flex items-center gap-2 bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 px-4 py-2 rounded-full text-sm font-bold transition-all shadow-sm"
-          >
-            <Bot className="w-4 h-4 text-sky-600 animate-pulse" />
-            AI Assistant
-          </button>
+          {FEATURES.ENABLE_CHATBOT && (
+            <button
+              onClick={toggleChatbot}
+              className="flex items-center gap-2 bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 px-4 py-2 rounded-full text-sm font-bold transition-all shadow-sm"
+            >
+              <Bot className="w-4 h-4 text-sky-600 animate-pulse" />
+              AI Assistant
+            </button>
+          )}
 
           {/* User Auth Control */}
           {user.isAuthenticated ? (
@@ -194,16 +194,18 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           )}
 
-          <button
-            onClick={() => {
-              toggleChatbot();
-              setMobileMenuOpen(false);
-            }}
-            className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-sky-700 bg-sky-50 border border-sky-200"
-          >
-            <Bot className="w-5 h-5 text-sky-600" />
-            AI Travel Assistant
-          </button>
+          {FEATURES.ENABLE_CHATBOT && (
+            <button
+              onClick={() => {
+                toggleChatbot();
+                setMobileMenuOpen(false);
+              }}
+              className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-sky-700 bg-sky-50 border border-sky-200"
+            >
+              <Bot className="w-5 h-5 text-sky-600" />
+              AI Travel Assistant
+            </button>
+          )}
         </div>
       )}
     </nav>

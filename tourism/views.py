@@ -6,36 +6,40 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import Q
 from django.http import JsonResponse
+from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 from .models import TouristPlace, SavedTrip, Favourite, UserFeedback
 from .forms import PlanTripForm, CustomUserCreationForm
-from .services.recommendation import get_recommendations
+from .services.recommendation import get_recommendations, get_active_places_queryset
 from .services.ai_service import generate_ai_itinerary
 from .services.budget_service import calculate_trip_budget
 
 
 from django.conf import settings
 
+@ensure_csrf_cookie
 def home_view(request):
     """Landing Page with 3D React Production UI or fallback Django template."""
     dist_index = settings.BASE_DIR / 'frontend' / 'dist' / 'index.html'
     if dist_index.exists():
         return render(request, 'index.html')
 
-    featured_places = TouristPlace.objects.all().order_by('-rating')[:12]
-    hidden_gems = TouristPlace.objects.filter(is_hidden_gem=True)[:4]
+    active_qs = get_active_places_queryset()
+    featured_places = active_qs.order_by('-rating')[:12]
+    enable_hidden_gems = getattr(settings, 'FEATURE_FLAGS', {}).get('ENABLE_HIDDEN_GEMS', True)
+    hidden_gems = active_qs.filter(is_hidden_gem=True)[:4] if enable_hidden_gems else []
     
     categories = [
-        {'name': 'Heritage', 'icon': 'fa-landmark', 'count': TouristPlace.objects.filter(category='Heritage').count()},
-        {'name': 'Nature', 'icon': 'fa-tree', 'count': TouristPlace.objects.filter(category='Nature').count()},
-        {'name': 'Adventure', 'icon': 'fa-mountain', 'count': TouristPlace.objects.filter(category='Adventure').count()},
-        {'name': 'Culture', 'icon': 'fa-masks-theater', 'count': TouristPlace.objects.filter(category='Culture').count()},
-        {'name': 'Spiritual', 'icon': 'fa-om', 'count': TouristPlace.objects.filter(category='Spiritual').count()},
-        {'name': 'Beach', 'icon': 'fa-umbrella-beach', 'count': TouristPlace.objects.filter(category='Beach').count()},
-        {'name': 'Hill Station', 'icon': 'fa-cloud-sun-rain', 'count': TouristPlace.objects.filter(category='Hill Station').count()},
-        {'name': 'Food', 'icon': 'fa-utensils', 'count': TouristPlace.objects.filter(category='Food').count()},
+        {'name': 'Heritage', 'icon': 'fa-landmark', 'count': active_qs.filter(category='Heritage').count()},
+        {'name': 'Nature', 'icon': 'fa-tree', 'count': active_qs.filter(category='Nature').count()},
+        {'name': 'Adventure', 'icon': 'fa-mountain', 'count': active_qs.filter(category='Adventure').count()},
+        {'name': 'Culture', 'icon': 'fa-masks-theater', 'count': active_qs.filter(category='Culture').count()},
+        {'name': 'Spiritual', 'icon': 'fa-om', 'count': active_qs.filter(category='Spiritual').count()},
+        {'name': 'Beach', 'icon': 'fa-umbrella-beach', 'count': active_qs.filter(category='Beach').count()},
+        {'name': 'Hill Station', 'icon': 'fa-cloud-sun-rain', 'count': active_qs.filter(category='Hill Station').count()},
+        {'name': 'Food', 'icon': 'fa-utensils', 'count': active_qs.filter(category='Food').count()},
     ]
 
     context = {
@@ -148,8 +152,10 @@ def category_detail_view(request, category_slug):
             'hero_img': 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=1200',
         }
     
-    places = TouristPlace.objects.filter(category__iexact=theme['name']).order_by('-rating')
-    hidden_gems = places.filter(is_hidden_gem=True)
+    active_qs = get_active_places_queryset()
+    places = active_qs.filter(category__iexact=theme['name']).order_by('-rating')
+    enable_hidden_gems = getattr(settings, 'FEATURE_FLAGS', {}).get('ENABLE_HIDDEN_GEMS', True)
+    hidden_gems = places.filter(is_hidden_gem=True) if enable_hidden_gems else active_qs.none()
     
     context = {
         'theme': theme,
@@ -163,7 +169,8 @@ def category_detail_view(request, category_slug):
 
 def explore_view(request):
     """Search and filter page for tourist places."""
-    qs = TouristPlace.objects.all()
+    active_qs = get_active_places_queryset()
+    qs = active_qs
 
     query = request.GET.get('q', '').strip()
     category = request.GET.get('category', '').strip()
@@ -189,10 +196,11 @@ def explore_view(request):
     if max_cost and max_cost.isdigit():
         qs = qs.filter(estimated_cost__lte=float(max_cost))
 
-    if hidden_only == '1':
+    enable_hidden_gems = getattr(settings, 'FEATURE_FLAGS', {}).get('ENABLE_HIDDEN_GEMS', True)
+    if hidden_only == '1' and enable_hidden_gems:
         qs = qs.filter(is_hidden_gem=True)
 
-    states_list = TouristPlace.objects.values_list('state', flat=True).distinct().order_by('state')
+    states_list = active_qs.values_list('state', flat=True).distinct().order_by('state')
     categories_list = TouristPlace.CATEGORY_CHOICES
 
     context = {
@@ -215,7 +223,7 @@ def place_detail_view(request, pk):
     if request.user.is_authenticated:
         is_favourite = Favourite.objects.filter(user=request.user, place=place).exists()
 
-    nearby_places = TouristPlace.objects.filter(state=place.state).exclude(pk=place.pk)[:3]
+    nearby_places = get_active_places_queryset().filter(state=place.state).exclude(pk=place.pk)[:3]
 
     context = {
         'place': place,
@@ -413,6 +421,8 @@ def delete_trip_view(request, pk):
 
 def hidden_gems_view(request):
     """Dedicated page highlighting lesser-known eco-tourism hidden gems."""
+    if not getattr(settings, 'FEATURE_FLAGS', {}).get('ENABLE_HIDDEN_GEMS', True):
+        return redirect('explore')
     hidden_gems = TouristPlace.objects.filter(is_hidden_gem=True).order_by('-sustainability_score')
     return render(request, 'hidden_gems.html', {'hidden_gems': hidden_gems})
 
@@ -484,6 +494,7 @@ def logout_view(request):
 
 
 # REST API Authentication Views
+@ensure_csrf_cookie
 @api_view(['GET'])
 def api_auth_status(request):
     """Returns current user authentication status as JSON."""
@@ -549,8 +560,9 @@ def api_logout_view(request):
 @api_view(['GET'])
 def api_destinations_list(request):
     """Returns distinct states and cities from the database for dynamic autocomplete."""
-    states = list(TouristPlace.objects.values_list('state', flat=True).distinct().order_by('state'))
-    cities = list(TouristPlace.objects.values_list('city', flat=True).distinct().order_by('city'))
+    active_qs = get_active_places_queryset()
+    states = list(active_qs.values_list('state', flat=True).distinct().order_by('state'))
+    cities = list(active_qs.values_list('city', flat=True).distinct().order_by('city'))
     return Response({
         'states': states,
         'cities': cities
@@ -560,7 +572,8 @@ def api_destinations_list(request):
 @api_view(['GET'])
 def api_places_list(request):
     """DRF Endpoint listing places as JSON with full spatial coordinates & metadata."""
-    places = TouristPlace.objects.all()[:60]
+    places = get_active_places_queryset()[:60]
+    enable_hidden_gems = getattr(settings, 'FEATURE_FLAGS', {}).get('ENABLE_HIDDEN_GEMS', True)
     data = []
     for p in places:
         data.append({
@@ -579,7 +592,7 @@ def api_places_list(request):
             'rating': p.rating,
             'image_url': p.image_url,
             'tags': p.tag_list,
-            'is_hidden_gem': p.is_hidden_gem,
+            'is_hidden_gem': p.is_hidden_gem if enable_hidden_gems else False,
             'sustainability_score': p.sustainability_score,
         })
     return Response(data)
@@ -591,6 +604,9 @@ def api_chat_view(request):
     POST API Endpoint for Yatra AI Floating Chatbot.
     Receives user message and optional conversation history, returns AI response.
     """
+    if not getattr(settings, 'FEATURE_FLAGS', {}).get('ENABLE_CHATBOT', True):
+        return Response({'success': False, 'reply': 'Assistant is disabled in this version.'}, status=403)
+
     try:
         data = request.data if isinstance(request.data, dict) else json.loads(request.body.decode('utf-8'))
     except Exception:
@@ -645,6 +661,13 @@ def api_nearby_hotels_view(request):
     GET API Endpoint to fetch nearby budget/economic hotel recommendations for a tourist spot.
     Query params: lat, lng, place_id, place_name, radius, sort
     """
+    if not getattr(settings, 'FEATURE_FLAGS', {}).get('ENABLE_HOTEL_RECOMMENDATIONS', True):
+        return Response({
+            'success': False,
+            'hotels': [],
+            'message': 'Hotel recommendations are disabled in this version.'
+        }, status=403)
+
     lat = request.GET.get('lat')
     lng = request.GET.get('lng')
     place_name = request.GET.get('place_name', 'Spot')
@@ -677,6 +700,144 @@ def api_nearby_hotels_view(request):
         'total_found': len(hotels),
         'hotels': hotels
     })
+
+
+@api_view(['POST'])
+def api_save_trip_view(request):
+    """API endpoint for saving a generated itinerary from the SPA."""
+    if not request.user.is_authenticated:
+        return Response({'success': False, 'message': 'Authentication required.'}, status=401)
+
+    try:
+        data = request.data if isinstance(request.data, dict) else json.loads(request.body.decode('utf-8'))
+    except Exception:
+        data = {}
+
+    itinerary_json = data.get('itinerary_json') or {}
+    trip_name = data.get('trip_name') or itinerary_json.get('trip_name') or 'My Yatra Trip'
+    destination = data.get('destination') or itinerary_json.get('destination') or 'India'
+    starting_location = data.get('starting_location') or 'New Delhi'
+    num_days = int(data.get('num_days') or itinerary_json.get('num_days') or 3)
+    budget = float(data.get('budget') or itinerary_json.get('total_budget') or 15000)
+    total_estimated_cost = float(data.get('total_estimated_cost') or itinerary_json.get('total_estimated_cost') or 0)
+    travel_type = data.get('travel_type') or 'Friends'
+    travel_pace = data.get('travel_pace') or 'Balanced'
+    interests = data.get('interests') or ''
+    if isinstance(interests, list):
+        interests = ', '.join(interests)
+
+    trip = SavedTrip.objects.create(
+        user=request.user,
+        trip_name=trip_name,
+        starting_location=starting_location,
+        destination=destination,
+        num_days=num_days,
+        budget=budget,
+        travel_type=travel_type,
+        travel_pace=travel_pace,
+        interests=interests,
+        itinerary_json=itinerary_json,
+        total_estimated_cost=total_estimated_cost,
+    )
+
+    selected_places = itinerary_json.get('selected_places', [])
+    place_ids = [p.get('id') for p in selected_places if isinstance(p, dict) and p.get('id')]
+    if place_ids:
+        trip.selected_places.set(TouristPlace.objects.filter(id__in=place_ids))
+
+    return Response({
+        'success': True,
+        'message': f"Trip '{trip_name}' saved successfully!",
+        'id': trip.id,
+    })
+
+
+@api_view(['GET'])
+def api_my_trips_view(request):
+    """API endpoint returning the authenticated user's saved trips."""
+    if not request.user.is_authenticated:
+        return Response({'trips': []})
+
+    trips = SavedTrip.objects.filter(user=request.user).order_by('-created_at')
+    data = []
+    for t in trips:
+        data.append({
+            'id': t.id,
+            'trip_name': t.trip_name,
+            'destination': t.destination,
+            'starting_location': t.starting_location,
+            'num_days': t.num_days,
+            'budget': t.budget,
+            'total_estimated_cost': t.total_estimated_cost,
+            'created_at': t.created_at.strftime('%b %d, %Y'),
+            'itinerary_json': t.itinerary_json,
+        })
+    return Response({'trips': data})
+
+
+@api_view(['DELETE', 'POST'])
+def api_delete_trip_view(request, pk):
+    """API endpoint for deleting a saved trip owned by the authenticated user."""
+    if not request.user.is_authenticated:
+        return Response({'success': False, 'message': 'Authentication required.'}, status=401)
+
+    trip = get_object_or_404(SavedTrip, pk=pk, user=request.user)
+    trip.delete()
+    return Response({'success': True, 'message': 'Trip deleted successfully.'})
+
+
+@api_view(['GET'])
+def api_favourites_list_view(request):
+    """API endpoint returning the authenticated user's favourite destination IDs and items."""
+    if not request.user.is_authenticated:
+        return Response({'favourite_ids': [], 'favourites': []})
+
+    favs = Favourite.objects.filter(user=request.user).select_related('place').order_by('-created_at')
+    favourite_ids = []
+    items = []
+    for f in favs:
+        p = f.place
+        favourite_ids.append(p.id)
+        items.append({
+            'id': p.id,
+            'name': p.name,
+            'state': p.state,
+            'city': p.city,
+            'category': p.category,
+            'description': p.description,
+            'short_description': p.short_description,
+            'best_time': p.best_time,
+            'estimated_cost': p.estimated_cost,
+            'recommended_duration': p.recommended_duration,
+            'latitude': p.latitude,
+            'longitude': p.longitude,
+            'rating': p.rating,
+            'image_url': p.image_url,
+            'tags': p.tag_list,
+            'is_hidden_gem': False if getattr(settings, 'MINOR_PROJECT_MODE', False) else p.is_hidden_gem,
+            'sustainability_score': p.sustainability_score,
+        })
+    return Response({'favourite_ids': favourite_ids, 'favourites': items})
+
+
+@api_view(['POST'])
+def api_toggle_favourite_view(request, place_id):
+    """API endpoint to toggle a place in the authenticated user's favourites."""
+    if not request.user.is_authenticated:
+        return Response({'success': False, 'message': 'Authentication required.'}, status=401)
+
+    place = get_object_or_404(TouristPlace, pk=place_id)
+    fav, created = Favourite.objects.get_or_create(user=request.user, place=place)
+    if not created:
+        fav.delete()
+        is_fav = False
+        msg = f"Removed {place.name} from Favourites."
+    else:
+        is_fav = True
+        msg = f"Added {place.name} to Favourites."
+
+    return Response({'success': True, 'is_favourite': is_fav, 'place_id': place.id, 'message': msg})
+
 
 
 

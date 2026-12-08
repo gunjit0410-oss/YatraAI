@@ -28,7 +28,9 @@
     <!-- Custom Styles -->
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
     <link rel="stylesheet" href="{% static 'css/planner.css' %}">
+    {% if FEATURE_FLAGS.ENABLE_CHATBOT %}
     <link rel="stylesheet" href="{% static 'css/chatbot.css' %}">
+    {% endif %}
 
     {% block extra_css %}{% endblock %}
 </head>
@@ -58,8 +60,10 @@
         {% block content %}{% endblock %}
     </main>
 
+    {% if FEATURE_FLAGS.ENABLE_CHATBOT %}
     <!-- Yatra AI Floating Chatbot Assistant Widget -->
     {% include 'chatbot.html' %}
+    {% endif %}
 
     <!-- Footer -->
     {% include 'footer.html' %}
@@ -79,7 +83,9 @@
     <script src="{% static 'js/explore.js' %}"></script>
     <script src="{% static 'js/map.js' %}"></script>
     <script src="{% static 'js/animations.js' %}"></script>
+    {% if FEATURE_FLAGS.ENABLE_CHATBOT %}
     <script src="{% static 'js/chatbot.js' %}"></script>
+    {% endif %}
 
     {% block extra_js %}{% endblock %}
 </body>

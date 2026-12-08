@@ -72,7 +72,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAuthSuc
               {mode === 'login' ? 'Welcome Back' : 'Create YatraAI Account'}
             </h2>
             <p className="text-xs text-slate-500 font-semibold mt-1">
-              {mode === 'login' ? 'Sign in to save trips & access your itineraries' : 'Register to unlock saved trips & personalized AI features'}
+              {mode === 'login' ? 'Sign in to save trips & access your itineraries' : 'Register to unlock saved trips & favourite destinations'}
             </p>
           </div>
 
