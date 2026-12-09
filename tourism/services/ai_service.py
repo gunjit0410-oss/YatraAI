@@ -11,6 +11,7 @@ def generate_fallback_itinerary(preferences: dict, recommended_places: list) -> 
     This guarantees 100% working SIH live demonstration!
     """
     num_days = max(1, int(preferences.get('num_days', 3)))
+    starting = preferences.get('starting_location', 'India').strip() or 'India'
     dest = preferences.get('destination', 'India').title()
     pace = preferences.get('travel_pace', 'Balanced')
     interests = ", ".join(preferences.get('interests', ['Heritage', 'Nature']))
@@ -97,7 +98,7 @@ def generate_fallback_itinerary(preferences: dict, recommended_places: list) -> 
 
     return {
         "days": days_list,
-        "summary": f"Curated {num_days}-day itinerary for {dest} tailored for {preferences.get('travel_type', 'Friends')} traveling with a {pace.lower()} pace focusing on {interests}.",
+        "summary": f"Curated {num_days}-day itinerary departing from {starting} to {dest}, tailored for {preferences.get('travel_type', 'Friends')} traveling with a {pace.lower()} pace focusing on {interests}.",
         "source": source_label
     }
 
@@ -151,9 +152,10 @@ def generate_ai_itinerary(preferences: dict, recommended_places: list) -> dict:
 
         prompt = f"""
 You are YatraAI, an expert travel planner for Indian Tourism.
-Generate a realistic {preferences.get('num_days', 3)}-day itinerary for a travel group of '{preferences.get('travel_type', 'Friends')}' visiting '{preferences.get('destination', 'India')}' with total budget of ₹{preferences.get('budget', 15000)}.
+Generate a realistic {preferences.get('num_days', 3)}-day itinerary for a travel group of '{preferences.get('travel_type', 'Friends')}' starting their journey from '{preferences.get('starting_location', 'India')}' and visiting '{preferences.get('destination', 'India')}' with total budget of ₹{preferences.get('budget', 15000)}.
 Interests: {', '.join(preferences.get('interests', []))}.
 Pace: {preferences.get('travel_pace', 'Balanced')}.
+If starting state and destination state are the same, organize it as a local intra-state circuit starting from {preferences.get('starting_location', 'India')}. Otherwise mention departure from {preferences.get('starting_location', 'India')} on Day 1.
 
 Use ONLY these verified database places as your primary destinations:
 {json.dumps(places_info, indent=2)}

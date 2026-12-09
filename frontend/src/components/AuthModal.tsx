@@ -7,9 +7,10 @@ interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAuthSuccess: (username: string) => void;
+  promptMessage?: string;
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAuthSuccess }) => {
+export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAuthSuccess, promptMessage }) => {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -72,7 +73,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAuthSuc
               {mode === 'login' ? 'Welcome Back' : 'Create YatraAI Account'}
             </h2>
             <p className="text-xs text-slate-500 font-semibold mt-1">
-              {mode === 'login' ? 'Sign in to save trips & access your itineraries' : 'Register to unlock saved trips & personalized AI features'}
+              {promptMessage || (mode === 'login' ? 'Sign in to save trips & access your itineraries' : 'Register to unlock saved trips & personalized AI features')}
             </p>
           </div>
 

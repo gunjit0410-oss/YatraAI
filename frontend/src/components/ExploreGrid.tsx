@@ -5,6 +5,7 @@ import { PlaceCard } from './PlaceCard';
 import type { Place } from './PlaceCard';
 import { Search, Gem, Compass } from 'lucide-react';
 import { FEATURES } from '../config/features';
+import { INDIAN_STATES_AND_UTS } from '../utils/statesData';
 
 const CATEGORIES = ['All', 'Heritage', 'Nature', 'Adventure', 'Spiritual', 'Wildlife', 'Beach', 'Hill Station', 'Culture'];
 
@@ -18,9 +19,11 @@ export const ExploreGrid: React.FC<{
 }> = ({ onSelectPlace, limit, onExploreClick, initialCategory = 'All', favouriteIds = [], onToggleFavourite }) => {
   const [places, setPlaces] = useState<Place[]>([]);
   const [search, setSearch] = useState('');
+  const [selectedState, setSelectedState] = useState('All');
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [onlyHiddenGems, setOnlyHiddenGems] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [discovering, setDiscovering] = useState(false);
 
   useEffect(() => {
     setSelectedCategory(initialCategory || 'All');
@@ -51,14 +54,53 @@ export const ExploreGrid: React.FC<{
     fetchPlaces();
   }, []);
 
+  // Dynamically discover places via External Places API when a specific Indian State/UT is selected
+  useEffect(() => {
+    if (!selectedState || selectedState === 'All') return;
+    let cancelled = false;
+
+    const discoverStatePlaces = async () => {
+      setDiscovering(true);
+      try {
+        const res = await axios.get('/api/places/discover/', {
+          params: { state: selectedState, limit: 20 },
+        });
+        const discovered: Place[] = res.data?.places || [];
+        if (!cancelled && discovered.length > 0) {
+          setPlaces((prev) => {
+            const byId = new Map<number, Place>();
+            prev.forEach((p) => byId.set(p.id, p));
+            discovered.forEach((p) => byId.set(p.id, p));
+            return Array.from(byId.values());
+          });
+        }
+      } catch (err) {
+        console.error('Dynamic Places API discovery failed:', err);
+      } finally {
+        if (!cancelled) setDiscovering(false);
+      }
+    };
+
+    discoverStatePlaces();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedState]);
+
   const filteredPlaces = places.filter((p) => {
     const matchesSearch =
       p.name.toLowerCase().includes(search.toLowerCase()) ||
       p.city.toLowerCase().includes(search.toLowerCase()) ||
       p.state.toLowerCase().includes(search.toLowerCase());
+    const normPlaceState = p.state.toLowerCase().replace('&', 'and');
+    const normSelState = selectedState.toLowerCase().replace('&', 'and');
+    const matchesState =
+      selectedState === 'All' ||
+      normPlaceState.includes(normSelState) ||
+      normSelState.includes(normPlaceState);
     const matchesCategory = selectedCategory === 'All' || p.category === selectedCategory;
     const matchesGem = !FEATURES.ENABLE_HIDDEN_GEMS || !onlyHiddenGems || p.is_hidden_gem;
-    return matchesSearch && matchesCategory && matchesGem;
+    return matchesSearch && matchesState && matchesCategory && matchesGem;
   });
 
   const displayedPlaces = limit ? filteredPlaces.slice(0, limit) : filteredPlaces;
@@ -77,7 +119,7 @@ export const ExploreGrid: React.FC<{
           </p>
         </div>
 
-        {/* Search & Gem Toggle */}
+        {/* Search, State Selector & Gem Toggle */}
         <div className="flex flex-col sm:flex-row items-center gap-4">
           <div className="relative w-full sm:flex-grow">
             <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
@@ -89,6 +131,22 @@ export const ExploreGrid: React.FC<{
               className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-11 pr-4 py-3 text-slate-900 text-xs font-semibold focus:outline-none focus:border-amber-500"
             />
           </div>
+
+          {!limit && (
+            <select
+              value={selectedState}
+              onChange={(e) => setSelectedState(e.target.value)}
+              aria-label="Filter by Indian State or Union Territory"
+              className="w-full sm:w-56 bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-slate-800 text-xs font-bold focus:outline-none focus:border-amber-500 cursor-pointer"
+            >
+              <option value="All">All States &amp; UTs (India)</option>
+              {INDIAN_STATES_AND_UTS.map((st) => (
+                <option key={st.name} value={st.name}>
+                  {st.name}
+                </option>
+              ))}
+            </select>
+          )}
 
           {FEATURES.ENABLE_HIDDEN_GEMS && (
             <button
@@ -124,9 +182,9 @@ export const ExploreGrid: React.FC<{
       </div>
 
       {/* Grid with AutoAnimate Fluid Morphing */}
-      {loading ? (
+      {loading || discovering ? (
         <div className="py-20 text-center text-slate-500 text-sm font-semibold animate-pulse">
-          Loading destination catalog...
+          {discovering ? `Discovering places in ${selectedState} via Places API...` : 'Loading destination catalog...'}
         </div>
       ) : displayedPlaces.length === 0 ? (
         <div className="py-20 text-center text-slate-500 text-sm font-semibold">

@@ -170,10 +170,14 @@ document.addEventListener("DOMContentLoaded", function() {
 
     function validateCurrentStep(step) {
         if (step === 1) {
-            const dest = destInput ? destInput.value.trim() : "";
-            if (!dest) {
-                showYatraToast("Please enter or select a destination state/city.", "danger");
-                destInput.focus();
+            const startSelect = document.getElementById("id_starting_location");
+            const destSelect = document.getElementById("id_destination") || destInput;
+            const startVal = startSelect ? startSelect.value.trim() : "ok";
+            const destVal = destSelect ? destSelect.value.trim() : "";
+            if (!startVal || !destVal) {
+                showYatraToast("Please select both a starting state and a destination state.", "danger");
+                if (startSelect && !startVal) startSelect.focus();
+                else if (destSelect) destSelect.focus();
                 return false;
             }
         } else if (step === 3) {

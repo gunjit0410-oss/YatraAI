@@ -10,11 +10,18 @@ interface MapSpot {
   city: string;
 }
 
-interface RouteMapProps {
-  spots: MapSpot[];
+interface StartingPoint {
+  name: string;
+  lat: number;
+  lng: number;
 }
 
-export const RouteMap: React.FC<RouteMapProps> = ({ spots }) => {
+interface RouteMapProps {
+  spots: MapSpot[];
+  startingPoint?: StartingPoint | null;
+}
+
+export const RouteMap: React.FC<RouteMapProps> = ({ spots, startingPoint }) => {
   useEffect(() => {
     if (!spots || spots.length === 0) return;
 
@@ -41,6 +48,24 @@ export const RouteMap: React.FC<RouteMapProps> = ({ spots }) => {
     }).addTo(map);
 
     const points: L.LatLngExpression[] = [];
+
+    if (startingPoint && startingPoint.lat && startingPoint.lng) {
+      points.push([startingPoint.lat, startingPoint.lng]);
+      const startIcon = L.divIcon({
+        className: 'custom-start-pin',
+        html: `<div style="background:#0f172a; color:#ffffff; padding:4px 10px; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:11px; border:2px solid #ffffff; box-shadow:0 4px 14px rgba(15,23,42,0.4); white-space:nowrap;">START</div>`,
+        iconSize: [56, 26],
+        iconAnchor: [28, 13],
+      });
+      L.marker([startingPoint.lat, startingPoint.lng], { icon: startIcon })
+        .addTo(map)
+        .bindPopup(`
+          <div style="font-family: sans-serif; padding: 4px;">
+            <strong style="color: #0f172a; font-size: 14px;">Starting Point: ${startingPoint.name}</strong>
+            <div style="color: #64748b; font-size: 12px; font-weight: 600; margin-top: 2px;">Origin State / UT</div>
+          </div>
+        `);
+    }
 
     spots.forEach((spot, idx) => {
       const lat = spot.latitude;
@@ -85,7 +110,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({ spots }) => {
     return () => {
       map.remove();
     };
-  }, [spots]);
+  }, [spots, startingPoint]);
 
   return (
     <div className="w-full h-[420px] rounded-3xl overflow-hidden border border-slate-200 shadow-sm relative z-0 bg-slate-100">

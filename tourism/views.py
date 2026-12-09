@@ -5,7 +5,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import Q
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -15,6 +15,12 @@ from .forms import PlanTripForm, CustomUserCreationForm
 from .services.recommendation import get_recommendations, get_active_places_queryset
 from .services.ai_service import generate_ai_itinerary
 from .services.budget_service import calculate_trip_budget
+from .services.places_service import (
+    INDIAN_STATES_AND_UTS,
+    discover_places_for_state,
+    get_state_coordinates,
+    normalize_state_name,
+)
 
 
 from django.conf import settings
@@ -191,7 +197,16 @@ def explore_view(request):
         qs = qs.filter(category__iexact=category)
 
     if state:
-        qs = qs.filter(state__icontains=state)
+        norm_state = normalize_state_name(state)
+        state_filter = Q(state__icontains=state)
+        if norm_state and norm_state.lower() != state.lower():
+            state_filter |= Q(state__icontains=norm_state)
+        if ' and ' in norm_state.lower():
+            state_filter |= Q(state__icontains=norm_state.lower().replace(' and ', ' & '))
+
+        if qs.filter(state_filter).count() < 4:
+            discover_places_for_state(norm_state or state, query=query, category=category, limit=12)
+        qs = qs.filter(state_filter)
 
     if max_cost and max_cost.isdigit():
         qs = qs.filter(estimated_cost__lte=float(max_cost))
@@ -200,7 +215,7 @@ def explore_view(request):
     if hidden_only == '1' and enable_hidden_gems:
         qs = qs.filter(is_hidden_gem=True)
 
-    states_list = active_qs.values_list('state', flat=True).distinct().order_by('state')
+    states_list = [s['name'] for s in INDIAN_STATES_AND_UTS]
     categories_list = TouristPlace.CATEGORY_CHOICES
 
     context = {
@@ -242,9 +257,13 @@ def plan_trip_view(request):
             request.session['trip_preferences'] = form.cleaned_data
             return redirect('recommendations')
     else:
-        # Check if pre-filled state was passed in URL query
-        initial_dest = request.GET.get('dest', 'Rajasthan')
-        form = PlanTripForm(initial={'destination': initial_dest})
+        saved_prefs = request.session.get('trip_preferences')
+        initial_dest = request.GET.get('dest', '')
+        if saved_prefs and not initial_dest:
+            form = PlanTripForm(initial=saved_prefs)
+        else:
+            initial_data = {'destination': normalize_state_name(initial_dest)} if initial_dest else {}
+            form = PlanTripForm(initial=initial_data)
 
     return render(request, 'plan_trip.html', {'form': form})
 
@@ -850,9 +869,17 @@ def api_recommendations_view(request):
     except Exception:
         data = {}
 
+    starting_loc = (data.get('starting_location') or '').strip()
+    destination = (data.get('destination') or '').strip()
+    if not starting_loc or not destination:
+        return Response({
+            'success': False,
+            'message': 'Please select both a Starting State and a Destination State.'
+        }, status=400)
+
     preferences = {
-        'starting_location': data.get('starting_location', 'New Delhi'),
-        'destination': data.get('destination', ''),
+        'starting_location': normalize_state_name(starting_loc),
+        'destination': normalize_state_name(destination),
         'num_days': int(data.get('num_days', 3)),
         'budget': float(data.get('budget', 15000)),
         'travel_type': data.get('travel_type', 'Friends'),
@@ -889,7 +916,11 @@ def api_recommendations_view(request):
             'rationales': item['reasons'],
         })
 
-    return Response({'success': True, 'recommendations': results})
+    return Response({
+        'success': True,
+        'starting_point': get_state_coordinates(preferences['starting_location']),
+        'recommendations': results,
+    })
 
 
 @api_view(['POST'])
@@ -905,6 +936,13 @@ def api_generate_itinerary_view(request):
 
     preferences = data.get('preferences') or {}
     place_ids = data.get('place_ids') or []
+    starting_loc = normalize_state_name((preferences.get('starting_location') or '').strip())
+    dest = normalize_state_name((preferences.get('destination') or 'India').strip())
+    preferences = {
+        **preferences,
+        'starting_location': starting_loc or 'India',
+        'destination': dest or 'India',
+    }
 
     if place_ids:
         places = list(get_active_places_queryset().filter(id__in=place_ids))
@@ -943,7 +981,6 @@ def api_generate_itinerary_view(request):
             'slots': slots,
         })
 
-    dest = preferences.get('destination', 'India')
     num_days = int(preferences.get('num_days', 3))
     selected_places_serialized = [
         {
@@ -974,6 +1011,8 @@ def api_generate_itinerary_view(request):
     return Response({
         'success': True,
         'trip_name': f"{num_days}-Day {dest} Experience",
+        'starting_location': preferences['starting_location'],
+        'starting_point': get_state_coordinates(preferences['starting_location']),
         'destination': dest,
         'num_days': num_days,
         'total_budget': float(preferences.get('budget', 15000)),
@@ -987,6 +1026,94 @@ def api_generate_itinerary_view(request):
         'days': formatted_days,
         'selected_places': selected_places_serialized,
     })
+
+
+@api_view(['GET'])
+def api_states_list_view(request):
+    """Returns canonical list of all 28 Indian States and 8 Union Territories."""
+    return Response({'states': INDIAN_STATES_AND_UTS})
+
+
+@api_view(['GET'])
+def api_places_discover_view(request):
+    """
+    GET API Endpoint for dynamically discovering Indian tourist places by state,
+    search query, or category using Geoapify / Google Places / OpenStreetMap.
+    """
+    state = request.GET.get('state', '').strip()
+    query = request.GET.get('q', '').strip()
+    category = request.GET.get('category', '').strip()
+    try:
+        limit = min(30, max(4, int(request.GET.get('limit', 16))))
+    except (ValueError, TypeError):
+        limit = 16
+
+    if state and state.lower() != 'all':
+        places = discover_places_for_state(state, query=query, category=category, limit=limit)
+    else:
+        qs = get_active_places_queryset()
+        if query:
+            qs = qs.filter(
+                Q(name__icontains=query) |
+                Q(city__icontains=query) |
+                Q(state__icontains=query) |
+                Q(description__icontains=query) |
+                Q(tags__icontains=query)
+            )
+        if category and category.lower() != 'all':
+            qs = qs.filter(category__iexact=category)
+        places = list(qs[:limit])
+
+    enable_hidden_gems = getattr(settings, 'FEATURE_FLAGS', {}).get('ENABLE_HIDDEN_GEMS', True)
+    serialized = [
+        {
+            'id': p.id,
+            'name': p.name,
+            'state': p.state,
+            'city': p.city,
+            'category': p.category,
+            'description': p.description,
+            'short_description': p.short_description,
+            'best_time': p.best_time,
+            'estimated_cost': p.estimated_cost,
+            'recommended_duration': p.recommended_duration,
+            'latitude': p.latitude,
+            'longitude': p.longitude,
+            'rating': p.rating,
+            'image_url': p.image_url,
+            'tags': p.tag_list,
+            'is_hidden_gem': p.is_hidden_gem if enable_hidden_gems else False,
+            'sustainability_score': p.sustainability_score,
+        }
+        for p in places
+    ]
+    return Response({'success': True, 'places': serialized, 'count': len(serialized)})
+
+
+def api_place_photo_proxy_view(request):
+    """
+    Server-side proxy for Google Places Photo API so GOOGLE_PLACES_API_KEY
+    is never exposed to frontend HTML or JavaScript.
+    """
+    import os
+    import requests as http_requests
+
+    photo_ref = request.GET.get('ref', '').strip()
+    google_key = getattr(settings, 'GOOGLE_PLACES_API_KEY', '') or os.getenv('GOOGLE_PLACES_API_KEY', '')
+    if not photo_ref or not google_key:
+        return HttpResponse(status=404)
+
+    try:
+        r = http_requests.get(
+            'https://maps.googleapis.com/maps/api/place/photo',
+            params={'maxwidth': 800, 'photo_reference': photo_ref, 'key': google_key},
+            timeout=8,
+        )
+        if r.status_code == 200 and r.content:
+            return HttpResponse(r.content, content_type=r.headers.get('Content-Type', 'image/jpeg'))
+    except Exception:
+        pass
+    return HttpResponse(status=404)
 
 
 

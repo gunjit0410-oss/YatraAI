@@ -1,8 +1,8 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles, Star, MapPin, Check, Plus, Clock, IndianRupee, ArrowRight } from 'lucide-react';
+import { Sparkles, Star, MapPin, Check, Plus, Clock, IndianRupee, ArrowRight, ArrowLeft } from 'lucide-react';
 import type { Place } from './PlaceCard';
-import { getPlaceImage } from '../utils/imageMapper';
+import { getPlaceImage, buildPlaceFallbackImage } from '../utils/imageMapper';
 
 export interface RecommendedPlace extends Place {
   match_score: number;
@@ -15,6 +15,7 @@ interface RecommendationsProps {
   selectedPlaces: RecommendedPlace[];
   onToggleSelect: (place: RecommendedPlace) => void;
   onGenerateItinerary: () => void;
+  onBack?: () => void;
   isGenerating: boolean;
 }
 
@@ -23,6 +24,7 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
   selectedPlaces,
   onToggleSelect,
   onGenerateItinerary,
+  onBack,
   isGenerating,
 }) => {
   return (
@@ -39,28 +41,58 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
           </p>
         </div>
 
-        <button
-          onClick={onGenerateItinerary}
-          disabled={selectedPlaces.length === 0 || isGenerating}
-          className="flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 text-white font-black px-7 py-3.5 rounded-2xl shadow-lg shadow-amber-500/20 transition-all hover:scale-105"
-        >
-          {isGenerating ? (
-            <span className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 animate-spin" /> Synthesizing AI Itinerary...
-            </span>
-          ) : (
-            <span>
-              Generate AI Itinerary ({selectedPlaces.length} Spots) <ArrowRight className="w-4 h-4 inline ms-1" />
-            </span>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-bold px-5 py-3.5 rounded-2xl text-sm transition-all cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" /> Back
+            </button>
           )}
-        </button>
+
+          <button
+            onClick={onGenerateItinerary}
+            disabled={selectedPlaces.length === 0 || isGenerating}
+            className="flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 text-white font-black px-7 py-3.5 rounded-2xl shadow-lg shadow-amber-500/20 transition-all hover:scale-105 cursor-pointer"
+          >
+            {isGenerating ? (
+              <span className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 animate-spin" /> Synthesizing AI Itinerary...
+              </span>
+            ) : (
+              <span>
+                Generate AI Itinerary ({selectedPlaces.length} Spots) <ArrowRight className="w-4 h-4 inline ms-1" />
+              </span>
+            )}
+          </button>
+        </div>
       </div>
 
-      {/* Grid of Recommended Spots */}
+      {recommendations.length === 0 ? (
+        <div className="glass-panel p-12 rounded-3xl text-center border border-slate-200 bg-white shadow-sm flex flex-col items-center gap-4">
+          <MapPin className="w-10 h-10 text-amber-500" />
+          <h3 className="text-xl font-black text-slate-900">No Matching Places Found</h3>
+          <p className="text-xs text-slate-500 font-semibold max-w-md">
+            Try modifying your destination state or selected travel interests and generate your trip matrix again.
+          </p>
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-white font-bold px-6 py-3 rounded-2xl text-sm shadow-md cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" /> Back to Trip Planner
+            </button>
+          )}
+        </div>
+      ) : (
+      /* Grid of Recommended Spots */
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {recommendations.map((spot, idx) => {
           const isSelected = selectedPlaces.some((p) => p.id === spot.id);
-          const displayImg = getPlaceImage(spot.name, spot.image_url);
+          const displayImg = getPlaceImage(spot.name, spot.image_url, spot.city, spot.state, spot.category);
 
           return (
             <motion.div
@@ -79,8 +111,11 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
                   alt={spot.name}
                   className="w-full h-full object-cover"
                   onError={(e) => {
-                    (e.target as HTMLImageElement).src =
-                      'https://images.unsplash.com/photo-1599661046289-e31897846e41?q=80&w=800';
+                    const img = e.target as HTMLImageElement;
+                    if (!img.dataset.fallbackApplied) {
+                      img.dataset.fallbackApplied = '1';
+                      img.src = buildPlaceFallbackImage(spot.name, spot.city, spot.state, spot.category);
+                    }
                   }}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent" />
@@ -150,6 +185,7 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
           );
         })}
       </div>
+      )}
     </div>
   );
 };

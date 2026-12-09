@@ -1,84 +1,86 @@
-export const LANDMARK_IMAGE_MAP: Record<string, string> = {
-  'amer fort': 'https://images.unsplash.com/photo-1599661046289-e31897846e41?q=80&w=800',
-  'city palace jaipur': 'https://images.unsplash.com/photo-1603201667141-5a2d4c673378?q=80&w=800',
-  'hawa mahal': 'https://images.unsplash.com/photo-1599661046289-e31897846e41?q=80&w=800',
-  'mehrangarh': '/static/images/places/mehrangarh.jpg',
-  'jaisalmer': 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?q=80&w=800',
-  'pushkar': 'https://images.unsplash.com/photo-1567157577867-05ccb1388e66?q=80&w=800',
-  'bundi': 'https://images.unsplash.com/photo-1587474260584-136574528ed5?q=80&w=800',
-  'alleppey': 'https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?q=80&w=800',
-  'munnar': 'https://images.unsplash.com/photo-1593693397690-362cb9666fc2?q=80&w=800',
-  'varkala': 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=800',
-  'fort kochi': 'https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?q=80&w=800',
-  'gavi': 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?q=80&w=800',
-  'solang': 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?q=80&w=800',
-  'rohtang': 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=800',
-  'spiti': 'https://images.unsplash.com/photo-1581793745862-99fde7fa73d2?q=80&w=800',
-  'jibhi': 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=800',
-  'baga': 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?q=80&w=800',
-  'calangute': 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?q=80&w=800',
-  'dudhsagar': 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?q=80&w=800',
-  'fontainhas': 'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?q=80&w=800',
-  'taj mahal': 'https://images.unsplash.com/photo-1564507592333-c60657eea523?q=80&w=800',
-  'kashi': '/static/images/places/kashi.jpg',
-  'sarnath': 'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?q=80&w=800',
-  'meenakshi': 'https://images.unsplash.com/photo-1600100397608-f010e423b963?q=80&w=800',
-  'mahabalipuram': 'https://images.unsplash.com/photo-1600100397608-f010e423b963?q=80&w=800',
-  'pichavaram': 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?q=80&w=800',
-  'gateway of india': 'https://images.unsplash.com/photo-1570168007204-dfb528c6958f?q=80&w=800',
-  'ajanta': '/static/images/places/ajanta.jpg',
-  'kaas': 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=800',
-  'mysore palace': 'https://images.unsplash.com/photo-1603201667141-5a2d4c673378?q=80&w=800',
-  'hampi': 'https://images.unsplash.com/photo-1600100397608-f010e423b963?q=80&w=800',
-  'coorg': 'https://images.unsplash.com/photo-1593693397690-362cb9666fc2?q=80&w=800',
-  'agumbe': 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?q=80&w=800',
-  'kedarnath': '/static/images/places/kedarnath.jpg',
-  'rishikesh': 'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?q=80&w=800',
-  'valley of flowers': 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=800',
-  'dal lake': '/static/images/places/dallake.jpg',
-  'gulmarg': 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?q=80&w=800',
-  'cherrapunji': '/static/images/places/cherrapunji.jpg',
-  'dawki': 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=800',
-  'khajuraho': 'https://images.unsplash.com/photo-1608976328267-e673d3ed06ce?q=80&w=800',
-  'sanchi': 'https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?q=80&w=800',
-  'gwalior': 'https://images.unsplash.com/photo-1564507592333-c60657eea523?q=80&w=800',
+// Verified local landmark photographs stored directly in /static/images/places/
+export const LOCAL_LANDMARK_IMAGE_MAP: Record<string, string> = {
   'kanha': '/static/images/places/kanha.jpg',
-  'pachmarhi': 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=800',
-  'bhedaghat': 'https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?q=80&w=800',
-  'statue of unity': 'https://images.unsplash.com/photo-1603201667141-5a2d4c673378?q=80&w=800',
-  'rann of kutch': 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=800',
-  'gir': 'https://images.unsplash.com/photo-1534177616072-ef7dc120449d?q=80&w=800',
-  'somnath': 'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?q=80&w=800',
-  'lonavala': 'https://images.unsplash.com/photo-1593693397690-362cb9666fc2?q=80&w=800',
-  'majuli': 'https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?q=80&w=800',
+  'mehrangarh': '/static/images/places/mehrangarh.jpg',
+  'kashi': '/static/images/places/kashi.jpg',
+  'ajanta': '/static/images/places/ajanta.jpg',
+  'kedarnath': '/static/images/places/kedarnath.jpg',
+  'dal lake': '/static/images/places/dallake.jpg',
+  'cherrapunji': '/static/images/places/cherrapunji.jpg',
   'gandikota': '/static/images/places/gandikota.jpg',
-  'ziro': 'https://images.unsplash.com/photo-1593693397690-362cb9666fc2?q=80&w=800',
-  'mawlynnong': 'https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?q=80&w=800',
-  'chitrakote': 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?q=80&w=800',
-  'orchha': 'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?q=80&w=800',
-  'shekhawati': 'https://images.unsplash.com/photo-1587474260584-136574528ed5?q=80&w=800',
   'dhanushkodi': '/static/images/places/dhanushkodi.jpg',
-  'pangi': 'https://images.unsplash.com/photo-1581793745862-99fde7fa73d2?q=80&w=800',
-  'tawang': 'https://images.unsplash.com/photo-1581793745862-99fde7fa73d2?q=80&w=800',
-  'gokarna': 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?q=80&w=800',
-  'daringbadi': 'https://images.unsplash.com/photo-1593693397690-362cb9666fc2?q=80&w=800',
-  'mandu': 'https://images.unsplash.com/photo-1603201667141-5a2d4c673378?q=80&w=800',
-  'yumthang': 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=800',
   'kumbhalgarh': '/static/images/places/kumbhalgarh.jpg',
-  'valparai': 'https://images.unsplash.com/photo-1593693397690-362cb9666fc2?q=80&w=800',
-  'lonar': 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=800',
 };
 
-export function getPlaceImage(name: string, rawUrl: string): string {
-  // If rawUrl is a direct valid image URL from database, prioritize it
-  if (rawUrl && (rawUrl.startsWith('http://') || rawUrl.startsWith('https://') || rawUrl.startsWith('/static/'))) {
-    return rawUrl;
-  }
-  const lower = name.toLowerCase();
-  for (const [key, val] of Object.entries(LANDMARK_IMAGE_MAP)) {
+function escapeXml(str: string): string {
+  return (str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+/**
+ * Generates a clean SVG fallback image displaying the exact place name and location
+ * instead of ever displaying an unrelated monument's photograph.
+ */
+export function buildPlaceFallbackImage(
+  name: string,
+  city?: string,
+  state?: string,
+  category?: string
+): string {
+  const safeName = escapeXml((name || 'Tourist Destination').slice(0, 46));
+  const locText = [city, state].filter(Boolean).join(', ');
+  const safeLoc = escapeXml((locText || 'Incredible India').slice(0, 48));
+  const safeCat = escapeXml((category || 'Destination').toUpperCase());
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#0f172a"/>
+        <stop offset="60%" stop-color="#1e293b"/>
+        <stop offset="100%" stop-color="#78350f"/>
+      </linearGradient>
+    </defs>
+    <rect width="800" height="500" fill="url(#bg)"/>
+    <circle cx="680" cy="110" r="140" fill="#f59e0b" fill-opacity="0.12"/>
+    <circle cx="120" cy="410" r="120" fill="#ea580c" fill-opacity="0.10"/>
+    <rect x="60" y="155" width="160" height="28" rx="14" fill="#f59e0b" fill-opacity="0.2" stroke="#f59e0b" stroke-opacity="0.5"/>
+    <text x="140" y="174" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="700" fill="#fcd34d">${safeCat}</text>
+    <text x="60" y="245" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="34" font-weight="800" fill="#ffffff">${safeName}</text>
+    <text x="60" y="290" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="19" font-weight="600" fill="#cbd5e1">${safeLoc}</text>
+    <text x="60" y="445" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="600" fill="#94a3b8">YatraAI • Verified Destination Card</text>
+  </svg>`;
+
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
+export function getPlaceImage(
+  name: string,
+  rawUrl?: string | null,
+  city?: string,
+  state?: string,
+  category?: string
+): string {
+  const lower = (name || '').toLowerCase();
+  for (const [key, val] of Object.entries(LOCAL_LANDMARK_IMAGE_MAP)) {
     if (lower.includes(key)) {
       return val;
     }
   }
-  return rawUrl || 'https://images.unsplash.com/photo-1599661046289-e31897846e41?q=80&w=800';
+
+  if (
+    rawUrl &&
+    (rawUrl.startsWith('/static/') ||
+      rawUrl.startsWith('/api/place-photo/') ||
+      rawUrl.startsWith('https://upload.wikimedia.org') ||
+      rawUrl.startsWith('https://thumb.wikimedia.org') ||
+      (rawUrl.startsWith('http') && !rawUrl.includes('unsplash.com')))
+  ) {
+    return rawUrl;
+  }
+
+  return buildPlaceFallbackImage(name, city, state, category);
 }

@@ -40,22 +40,14 @@
                             <p class="text-muted small">Select any destination state or city from our database.</p>
                         </div>
 
-                        <div class="mb-4 position-relative max-w-600 mx-auto">
-                            <label class="form-label fw-bold">Destination State or City</label>
-                            <input type="text" id="dest-input" name="destination" class="form-control form-control-lg" placeholder="Type a state or city (e.g. Madhya Pradesh, Goa, Kerala)..." value="Madhya Pradesh" autocomplete="off" required>
-                            <div id="dest-suggestions" class="autocomplete-suggestions"></div>
-                        </div>
-
-                        <div class="text-center mb-2">
-                            <small class="text-muted d-block mb-2 fw-semibold">Popular Destinations in Database:</small>
-                            <div class="d-flex flex-wrap gap-2 justify-content-center">
-                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill quick-dest-pill active bg-warning text-dark" data-dest="Madhya Pradesh"><i class="fas fa-mountain me-1"></i> Madhya Pradesh</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill quick-dest-pill" data-dest="Goa"><i class="fas fa-umbrella-beach me-1"></i> Goa</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill quick-dest-pill" data-dest="Kerala"><i class="fas fa-water me-1"></i> Kerala</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill quick-dest-pill" data-dest="Maharashtra"><i class="fas fa-landmark me-1"></i> Maharashtra</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill quick-dest-pill" data-dest="Rajasthan"><i class="fas fa-chess-knight me-1"></i> Rajasthan</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill quick-dest-pill" data-dest="Himachal Pradesh"><i class="fas fa-snowflake me-1"></i> Himachal Pradesh</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill quick-dest-pill" data-dest="Gujarat"><i class="fas fa-sun me-1"></i> Gujarat</button>
+                        <div class="row g-3 max-w-700 mx-auto mb-4 text-start">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold" for="id_starting_location">Select Starting State</label>
+                                {{ form.starting_location }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold" for="id_destination">Select Destination State</label>
+                                {{ form.destination }}
                             </div>
                         </div>
                     </div>
@@ -233,7 +225,6 @@
                     </div>
 
                     <!-- Hidden Form Defaults -->
-                    <input type="hidden" name="starting_location" value="New Delhi">
                     <input type="hidden" name="travel_pace" value="Balanced">
                     {% if FEATURE_FLAGS.ENABLE_HIDDEN_GEMS %}
                     <input type="checkbox" name="prefer_hidden_gems" value="on" checked hidden>

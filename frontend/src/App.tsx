@@ -21,6 +21,9 @@ import type { Place } from './components/PlaceCard';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
 import { AmbientBackground } from './components/AmbientBackground';
 import { FEATURES } from './config/features';
+import { findStateCoordinates } from './utils/statesData';
+
+const PENDING_TRIP_KEY = 'yatra_pending_trip_prefs';
 
 export function App() {
   useSmoothScroll();
@@ -39,7 +42,14 @@ export function App() {
   const [featuredPlaces, setFeaturedPlaces] = useState<Place[]>([]);
   const [favouriteIds, setFavouriteIds] = useState<number[]>([]);
   const [exploreCategory, setExploreCategory] = useState<string>('All');
-  const [preferences, setPreferences] = useState<TravelPreferences | null>(null);
+  const [preferences, setPreferences] = useState<TravelPreferences | null>(() => {
+    try {
+      const saved = sessionStorage.getItem(PENDING_TRIP_KEY);
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
   const [recommendations, setRecommendations] = useState<RecommendedPlace[]>([]);
   const [selectedPlaces, setSelectedPlaces] = useState<RecommendedPlace[]>([]);
   const [itinerary, setItinerary] = useState<AIItineraryResponse | null>(null);
@@ -49,6 +59,8 @@ export function App() {
   const [generatingItinerary, setGeneratingItinerary] = useState(false);
   const [chatbotOpen, setChatbotOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authGateTriggered, setAuthGateTriggered] = useState(false);
+  const [pendingMatrixAfterAuth, setPendingMatrixAfterAuth] = useState(false);
 
   const fetchFavourites = async () => {
     try {
@@ -146,14 +158,14 @@ export function App() {
     }
   };
 
-  // Handle Form Submission (Backend Weighted Recommendations with Client Fallback)
-  const handleFormSubmit = async (prefs: TravelPreferences) => {
+  // Execute Trip Matrix generation against Django backend
+  const executeGenerateTripMatrix = async (prefs: TravelPreferences) => {
     setPreferences(prefs);
     setLoadingRecommendations(true);
 
     try {
       const apiRes = await axios.post('/api/recommendations/', prefs);
-      if (apiRes.data && apiRes.data.success && Array.isArray(apiRes.data.recommendations) && apiRes.data.recommendations.length > 0) {
+      if (apiRes.data && apiRes.data.success && Array.isArray(apiRes.data.recommendations)) {
         const recs: RecommendedPlace[] = apiRes.data.recommendations;
         setRecommendations(recs);
         setSelectedPlaces(recs.slice(0, 5));
@@ -161,7 +173,7 @@ export function App() {
         return;
       }
 
-      // Fallback if specific query has zero strict matches
+      // Fallback if API returned empty
       const res = await axios.get('/api/places/');
       let matchedPlaces: RecommendedPlace[] = [];
       const placesData = Array.isArray(res.data) ? res.data : (res.data.places || []);
@@ -236,6 +248,25 @@ export function App() {
     } finally {
       setLoadingRecommendations(false);
     }
+  };
+
+  // Handle Form Submission: Enforce authentication ONLY after clicking Generate 3D Trip Matrix
+  const handleFormSubmit = async (prefs: TravelPreferences) => {
+    setPreferences(prefs);
+    try {
+      sessionStorage.setItem(PENDING_TRIP_KEY, JSON.stringify(prefs));
+    } catch {
+      // Ignore storage quota errors
+    }
+
+    if (!user.isAuthenticated) {
+      setAuthGateTriggered(true);
+      setPendingMatrixAfterAuth(true);
+      setAuthModalOpen(true);
+      return;
+    }
+
+    await executeGenerateTripMatrix(prefs);
   };
 
   // Toggle Spot Selection for Itinerary
@@ -316,8 +347,11 @@ export function App() {
       const baseCost = dailyStay * numNights + (dailyFood + dailyTransport) * numDays + activitiesCost;
       const totalCost = Math.round(baseCost * 1.05);
 
+      const startCoords = findStateCoordinates(preferences.starting_location);
       const computedItinerary: AIItineraryResponse = {
         trip_name: `${preferences.num_days}-Day ${preferences.destination} Experience`,
+        starting_location: preferences.starting_location,
+        starting_point: startCoords ? { name: startCoords.name, lat: startCoords.lat, lng: startCoords.lng } : null,
         destination: preferences.destination,
         num_days: preferences.num_days,
         total_budget: preferences.budget,
@@ -387,6 +421,7 @@ export function App() {
         user={user}
         onOpenAuth={() => setAuthModalOpen(true)}
         onLogout={handleLogout}
+        showAuthButton={activeTab !== 'planner' || authGateTriggered}
       />
 
       {/* Main Dynamic View Content with Framer Motion AnimatePresence */}
@@ -402,6 +437,7 @@ export function App() {
             {activeTab === 'home' && (
               <>
                 <Hero
+                  places={allPlaces}
                   onPlanTripClick={() => setActiveTab('planner')}
                   onExploreClick={(category) => {
                     setExploreCategory(category || 'All');
@@ -454,7 +490,25 @@ export function App() {
 
             {activeTab === 'planner' && (
               <div className="py-12">
-                <PlannerForm onSubmit={handleFormSubmit} isLoading={loadingRecommendations} />
+                <PlannerForm
+                  onSubmit={handleFormSubmit}
+                  initialPreferences={preferences}
+                  isLoading={loadingRecommendations}
+                />
+                {!user.isAuthenticated && authGateTriggered && (
+                  <div className="max-w-3xl mx-auto mt-6 p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <p className="text-xs font-bold text-amber-900 mb-0">
+                      Sign in or register to view your generated 3D Trip Matrix — your selected states and preferences are preserved.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setAuthModalOpen(true)}
+                      className="bg-slate-900 hover:bg-slate-800 text-white font-bold px-5 py-2 rounded-xl text-xs shadow-sm cursor-pointer flex-shrink-0"
+                    >
+                      Login / Register
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
@@ -464,12 +518,17 @@ export function App() {
                 selectedPlaces={selectedPlaces}
                 onToggleSelect={handleToggleSelectSpot}
                 onGenerateItinerary={handleGenerateItinerary}
+                onBack={() => setActiveTab('planner')}
                 isGenerating={generatingItinerary}
               />
             )}
 
             {activeTab === 'itinerary' && itinerary && (
-              <ItineraryView itinerary={itinerary} onSaveTrip={handleSaveTrip} />
+              <ItineraryView
+                itinerary={itinerary}
+                onSaveTrip={handleSaveTrip}
+                onBack={() => setActiveTab(recommendations.length > 0 ? 'recommendations' : 'planner')}
+              />
             )}
 
             {activeTab === 'saved' && (
@@ -506,9 +565,29 @@ export function App() {
       <AuthModal
         isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
+        promptMessage={
+          pendingMatrixAfterAuth
+            ? 'Sign in or register to generate your 3D Trip Matrix — your selected states and preferences are saved!'
+            : undefined
+        }
         onAuthSuccess={(username) => {
           setUser({ isAuthenticated: true, username });
           fetchFavourites();
+          if (pendingMatrixAfterAuth) {
+            setPendingMatrixAfterAuth(false);
+            let restoredPrefs = preferences;
+            if (!restoredPrefs) {
+              try {
+                const raw = sessionStorage.getItem(PENDING_TRIP_KEY);
+                if (raw) restoredPrefs = JSON.parse(raw);
+              } catch {
+                restoredPrefs = null;
+              }
+            }
+            if (restoredPrefs) {
+              executeGenerateTripMatrix(restoredPrefs);
+            }
+          }
         }}
       />
 

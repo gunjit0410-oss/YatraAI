@@ -1,6 +1,11 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
+from .services.places_service import INDIAN_STATES_AND_UTS
+
+STATE_UT_CHOICES = [('', 'Select State / Union Territory')] + [
+    (item['name'], f"{item['name']} ({item['type']})") for item in INDIAN_STATES_AND_UTS
+]
 
 INTEREST_CHOICES = [
     ('History', 'History & Heritage'),
@@ -29,15 +34,15 @@ PACE_CHOICES = [
 ]
 
 class PlanTripForm(forms.Form):
-    starting_location = forms.CharField(
-        max_length=100,
-        initial="New Delhi",
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. New Delhi, Mumbai, Bengaluru'})
+    starting_location = forms.ChoiceField(
+        choices=STATE_UT_CHOICES,
+        required=True,
+        widget=forms.Select(attrs={'class': 'form-select'})
     )
-    destination = forms.CharField(
-        max_length=100,
-        initial="Rajasthan",
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'State or City (e.g., Rajasthan, Kerala, Goa)'})
+    destination = forms.ChoiceField(
+        choices=STATE_UT_CHOICES,
+        required=True,
+        widget=forms.Select(attrs={'class': 'form-select'})
     )
     num_days = forms.IntegerField(
         min_value=1,

@@ -159,21 +159,37 @@ def score_place_for_user(place: TouristPlace, preferences: dict) -> dict:
 def get_recommendations(preferences: dict, limit: int = 10) -> list:
     """
     Ranks database places against user preferences.
-    Strictly filters by the user's selected destination (state or city).
-    If no places exist for the requested destination, returns an empty list.
+    Filters by the user's selected destination state/city and dynamically discovers
+    additional places via Geoapify / Google Places / OpenStreetMap when needed.
     """
+    from .places_service import normalize_state_name, discover_places_for_state
+
     dest = preferences.get('destination', '').strip()
+    norm_dest = normalize_state_name(dest)
     qs = get_active_places_queryset()
 
     # Filter strictly by destination state/city if specified
     if dest:
-        dest_qs = qs.filter(
-            Q(state__icontains=dest) | Q(city__icontains=dest) | Q(name__icontains=dest)
+        dest_filter = (
+            Q(state__icontains=dest) |
+            Q(city__icontains=dest) |
+            Q(name__icontains=dest)
         )
+        if norm_dest and norm_dest.lower() != dest.lower():
+            dest_filter |= Q(state__icontains=norm_dest)
+        # Also handle '&' vs 'and' variations like Jammu & Kashmir
+        if ' and ' in norm_dest.lower():
+            dest_filter |= Q(state__icontains=norm_dest.lower().replace(' and ', ' & '))
+
+        dest_qs = qs.filter(dest_filter)
+        if dest_qs.count() < 4 and not getattr(settings, 'MINOR_PROJECT_MODE', False):
+            # Dynamically fetch places for this Indian state/UT via External Places API
+            discover_places_for_state(norm_dest or dest, limit=12)
+            dest_qs = get_active_places_queryset().filter(dest_filter)
+
         if dest_qs.exists():
             qs = dest_qs
         else:
-            # Destination has no database entries - return empty list
             return []
 
     scored_list = [score_place_for_user(p, preferences) for p in qs]

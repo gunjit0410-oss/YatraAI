@@ -143,10 +143,12 @@ LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'my_trips'
 LOGOUT_REDIRECT_URL = 'home'
 
-# AI Integration settings
+# AI & External Places Integration settings (kept strictly server-side)
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '') or os.getenv('AI_API_KEY', '')
 AI_API_KEY = GEMINI_API_KEY
 GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.6-flash')
+GEOAPIFY_API_KEY = os.getenv('GEOAPIFY_API_KEY', '')
+GOOGLE_PLACES_API_KEY = os.getenv('GOOGLE_PLACES_API_KEY', '')
 
 # Feature Flags (Full Version enabled by default; set MINOR_PROJECT_MODE=True to restrict)
 MINOR_PROJECT_MODE = os.getenv('MINOR_PROJECT_MODE', 'False').lower() in ('true', '1', 't')

@@ -14,7 +14,7 @@ import {
   Globe,
   Calendar,
 } from 'lucide-react';
-import { getPlaceImage } from '../utils/imageMapper';
+import { getPlaceImage, buildPlaceFallbackImage } from '../utils/imageMapper';
 import { FEATURES } from '../config/features';
 
 export interface Place {
@@ -176,7 +176,7 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({
     }
   };
 
-  const displayImage = getPlaceImage(place.name, place.image_url);
+  const displayImage = getPlaceImage(place.name, place.image_url, place.city, place.state, place.category);
 
   return (
     <motion.div
@@ -198,8 +198,11 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({
           alt={place.name}
           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
           onError={(e) => {
-            (e.target as HTMLImageElement).src =
-              'https://images.unsplash.com/photo-1599661046289-e31897846e41?q=80&w=800';
+            const img = e.target as HTMLImageElement;
+            if (!img.dataset.fallbackApplied) {
+              img.dataset.fallbackApplied = '1';
+              img.src = buildPlaceFallbackImage(place.name, place.city, place.state, place.category);
+            }
           }}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-900/65 via-transparent to-transparent" />

@@ -16,10 +16,13 @@ import {
   Palmtree,
   Star,
 } from 'lucide-react';
+import { buildPlaceFallbackImage, getPlaceImage } from '../utils/imageMapper';
+import type { Place } from './PlaceCard';
 
 interface HeroProps {
   onPlanTripClick: () => void;
   onExploreClick: (category?: string) => void;
+  places?: Place[];
 }
 
 const CATEGORY_CHIPS = [
@@ -32,30 +35,37 @@ const CATEGORY_CHIPS = [
   { name: 'Wildlife', icon: Palmtree },
 ];
 
-const STREAM_ROW_1 = [
-  { name: 'Taj Mahal', location: 'Agra, UP', tag: 'Heritage', rating: '4.9', image: 'https://images.unsplash.com/photo-1564507592333-c60657eea523?q=80&w=600' },
-  { name: 'Munnar Hills', location: 'Kerala', tag: 'Nature', rating: '4.8', image: 'https://images.unsplash.com/photo-1593693397690-362cb9666fc2?q=80&w=600' },
-  { name: 'Amer Fort', location: 'Jaipur, RJ', tag: 'Royal', rating: '4.9', image: 'https://images.unsplash.com/photo-1599661046289-e31897846e41?q=80&w=600' },
-  { name: 'Hampi Temples', location: 'Karnataka', tag: 'History', rating: '4.9', image: 'https://images.unsplash.com/photo-1600100397608-f010e423b963?q=80&w=600' },
-  { name: 'Dal Lake', location: 'Srinagar, J&K', tag: 'Scenic', rating: '4.8', image: '/static/images/places/dallake.jpg' },
-  { name: 'Baga Beach', location: 'North Goa', tag: 'Beach', rating: '4.7', image: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?q=80&w=600' },
-  { name: 'Kedarnath', location: 'Uttarakhand', tag: 'Spiritual', rating: '5.0', image: '/static/images/places/kedarnath.jpg' },
+const VERIFIED_INITIAL_STREAM = [
+  { name: 'Dal Lake', location: 'Srinagar, J&K', tag: 'Scenic', rating: '4.9', image: '/static/images/places/dallake.jpg' },
+  { name: 'Kedarnath', location: 'Uttarakhand', tag: 'Spiritual', rating: '4.9', image: '/static/images/places/kedarnath.jpg' },
+  { name: 'Mehrangarh Fort', location: 'Jodhpur, RJ', tag: 'Heritage', rating: '4.9', image: '/static/images/places/mehrangarh.jpg' },
+  { name: 'Kashi Vishwanath', location: 'Varanasi, UP', tag: 'Sacred', rating: '4.9', image: '/static/images/places/kashi.jpg' },
+  { name: 'Ajanta Caves', location: 'Maharashtra', tag: 'Ancient', rating: '4.9', image: '/static/images/places/ajanta.jpg' },
+  { name: 'Cherrapunji', location: 'Meghalaya', tag: 'Nature', rating: '4.9', image: '/static/images/places/cherrapunji.jpg' },
+  { name: 'Kanha Tiger Reserve', location: 'Madhya Pradesh', tag: 'Wildlife', rating: '4.9', image: '/static/images/places/kanha.jpg' },
+  { name: 'Gandikota Canyon', location: 'Andhra Pradesh', tag: 'Adventure', rating: '4.9', image: '/static/images/places/gandikota.jpg' },
+  { name: 'Dhanushkodi Beach', location: 'Tamil Nadu', tag: 'Beach', rating: '4.9', image: '/static/images/places/dhanushkodi.jpg' },
+  { name: 'Kumbhalgarh Fort', location: 'Rajasthan', tag: 'Heritage', rating: '4.9', image: '/static/images/places/kumbhalgarh.jpg' },
 ];
 
-const STREAM_ROW_2 = [
-  { name: 'Statue of Unity', location: 'Gujarat', tag: 'Iconic', rating: '4.9', image: 'https://images.unsplash.com/photo-1603201667141-5a2d4c673378?q=80&w=600' },
-  { name: 'Alleppey Stays', location: 'Kerala', tag: 'Backwaters', rating: '4.8', image: 'https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?q=80&w=600' },
-  { name: 'Spiti Valley', location: 'Himachal', tag: 'Adventure', rating: '4.9', image: 'https://images.unsplash.com/photo-1581793745862-99fde7fa73d2?q=80&w=600' },
-  { name: 'Varanasi Ghats', location: 'Uttar Pradesh', tag: 'Sacred', rating: '4.9', image: '/static/images/places/kashi.jpg' },
-  { name: 'Jaisalmer Fort', location: 'Rajasthan', tag: 'Desert', rating: '4.8', image: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?q=80&w=600' },
-  { name: 'Cherrapunji', location: 'Meghalaya', tag: 'Waterfall', rating: '4.8', image: '/static/images/places/cherrapunji.jpg' },
-  { name: 'Ajanta Caves', location: 'Maharashtra', tag: 'Ancient', rating: '4.8', image: '/static/images/places/ajanta.jpg' },
-];
+export const Hero: React.FC<HeroProps> = ({ onPlanTripClick, onExploreClick, places = [] }) => {
+  const dynamicStream = places
+    .filter((p) => p.image_url && !p.image_url.includes('unsplash.com'))
+    .slice(0, 14)
+    .map((p) => ({
+      name: p.name,
+      location: `${p.city}, ${p.state}`,
+      tag: p.category,
+      rating: String(p.rating),
+      image: getPlaceImage(p.name, p.image_url, p.city, p.state, p.category),
+    }));
 
-export const Hero: React.FC<HeroProps> = ({ onPlanTripClick, onExploreClick }) => {
+  const row1Base = dynamicStream.length >= 8 ? dynamicStream.slice(0, 7) : VERIFIED_INITIAL_STREAM.slice(0, 5);
+  const row2Base = dynamicStream.length >= 14 ? dynamicStream.slice(7, 14) : VERIFIED_INITIAL_STREAM.slice(5, 10);
+
   // Duplicate arrays for seamless infinite horizontal scrolling loops
-  const row1Items = [...STREAM_ROW_1, ...STREAM_ROW_1, ...STREAM_ROW_1];
-  const row2Items = [...STREAM_ROW_2, ...STREAM_ROW_2, ...STREAM_ROW_2];
+  const row1Items = [...row1Base, ...row1Base, ...row1Base];
+  const row2Items = [...row2Base, ...row2Base, ...row2Base];
 
   return (
     <section className="relative py-16 lg:py-24 overflow-hidden bg-gradient-to-b from-amber-50/60 via-slate-50 to-white border-b border-slate-200/80 text-slate-900 min-h-[85vh] flex items-center justify-center">
@@ -82,8 +92,11 @@ export const Hero: React.FC<HeroProps> = ({ onPlanTripClick, onExploreClick }) =
                   alt={item.name}
                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                   onError={(e) => {
-                    (e.target as HTMLImageElement).src =
-                      'https://images.unsplash.com/photo-1599661046289-e31897846e41?q=80&w=600';
+                    const img = e.target as HTMLImageElement;
+                    if (!img.dataset.fallbackApplied) {
+                      img.dataset.fallbackApplied = '1';
+                      img.src = buildPlaceFallbackImage(item.name, item.location, '', item.tag);
+                    }
                   }}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/10 to-transparent" />
@@ -129,8 +142,11 @@ export const Hero: React.FC<HeroProps> = ({ onPlanTripClick, onExploreClick }) =
                   alt={item.name}
                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                   onError={(e) => {
-                    (e.target as HTMLImageElement).src =
-                      'https://images.unsplash.com/photo-1599661046289-e31897846e41?q=80&w=600';
+                    const img = e.target as HTMLImageElement;
+                    if (!img.dataset.fallbackApplied) {
+                      img.dataset.fallbackApplied = '1';
+                      img.src = buildPlaceFallbackImage(item.name, item.location, '', item.tag);
+                    }
                   }}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/10 to-transparent" />

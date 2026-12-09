@@ -9,6 +9,7 @@ interface NavbarProps {
   user: { isAuthenticated: boolean; username: string | null };
   onOpenAuth: () => void;
   onLogout: () => void;
+  showAuthButton?: boolean;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -18,6 +19,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   user,
   onOpenAuth,
   onLogout,
+  showAuthButton = true,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
@@ -122,15 +124,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </div>
               )}
             </div>
-          ) : (
+          ) : showAuthButton ? (
             <button
               onClick={onOpenAuth}
-              className="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold px-5 py-2.5 rounded-full text-sm shadow-md transition-all hover:scale-105"
+              className="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold px-5 py-2.5 rounded-full text-sm shadow-md transition-all hover:scale-105 cursor-pointer"
             >
               <LogIn className="w-4 h-4" />
               Login / Register
             </button>
-          )}
+          ) : null}
 
           <button
             onClick={() => setActiveTab('planner')}
@@ -184,7 +186,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <LogOut className="w-5 h-5" />
               Logout ({user.username})
             </button>
-          ) : (
+          ) : showAuthButton ? (
             <button
               onClick={() => {
                 onOpenAuth();
@@ -195,7 +197,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <LogIn className="w-5 h-5 text-amber-600" />
               Login / Register
             </button>
-          )}
+          ) : null}
 
           {FEATURES.ENABLE_CHATBOT && (
             <button

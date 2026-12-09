@@ -16,6 +16,7 @@ import {
   AlertCircle,
   ExternalLink,
   Navigation,
+  ArrowLeft,
 } from 'lucide-react';
 import type { RecommendedPlace } from './Recommendations';
 import { RouteMap } from './RouteMap';
@@ -40,6 +41,8 @@ interface DayPlan {
 
 export interface AIItineraryResponse {
   trip_name: string;
+  starting_location?: string;
+  starting_point?: { name: string; lat: number; lng: number } | null;
   destination: string;
   num_days: number;
   total_budget: number;
@@ -53,11 +56,13 @@ export interface AIItineraryResponse {
 interface ItineraryViewProps {
   itinerary: AIItineraryResponse;
   onSaveTrip?: () => void;
+  onBack?: () => void;
 }
 
 export const ItineraryView: React.FC<ItineraryViewProps> = ({
   itinerary,
   onSaveTrip,
+  onBack,
 }) => {
   useEffect(() => {
     confetti({
@@ -73,10 +78,11 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
     Math.round((itinerary.total_estimated_cost / (itinerary.total_budget || 1)) * 100)
   );
 
-  // Build Full Master Circuit Google Maps Direction URL
+  // Build Full Master Circuit Google Maps Direction URL starting from Starting State
   const selectedSpots = itinerary.selected_places || [];
+  const originParam = encodeURIComponent(itinerary.starting_location || itinerary.destination);
   const fullCircuitUrl = selectedSpots.length > 0
-    ? `https://www.google.com/maps/dir/${encodeURIComponent(itinerary.destination)}/${selectedSpots
+    ? `https://www.google.com/maps/dir/${originParam}/${selectedSpots
         .map((s) => `${s.latitude},${s.longitude}`)
         .join('/')}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(itinerary.destination)}`;
@@ -95,12 +101,24 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
             </div>
             <h1 className="text-3xl sm:text-4xl font-black text-slate-900">{itinerary.trip_name}</h1>
             <p className="text-sm text-slate-500 font-semibold mt-1">
+              {itinerary.starting_location && (
+                <>From <strong className="text-slate-900">{itinerary.starting_location}</strong> → </>
+              )}
               Destination: <strong className="text-slate-900">{itinerary.destination}</strong> • {itinerary.num_days} Days
             </p>
           </div>
 
           {/* Action Buttons */}
           <div className="flex flex-wrap items-center gap-3">
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" /> Back
+              </button>
+            )}
             <a
               href={fullCircuitUrl}
               target="_blank"
@@ -181,7 +199,10 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
             Google Maps Circuit Directions <ExternalLink className="w-3.5 h-3.5" />
           </a>
         </div>
-        <RouteMap spots={itinerary.selected_places || []} />
+        <RouteMap
+          spots={itinerary.selected_places || []}
+          startingPoint={itinerary.starting_point}
+        />
       </div>
 
       {/* Day Wise Itinerary Timeline */}

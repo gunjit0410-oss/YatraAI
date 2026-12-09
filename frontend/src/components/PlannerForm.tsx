@@ -1,6 +1,21 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, MapPin, Calendar, IndianRupee, Users, Gauge, Heart, ArrowRight, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import {
+  Sparkles,
+  MapPin,
+  Calendar,
+  IndianRupee,
+  Users,
+  Gauge,
+  Heart,
+  ArrowRight,
+  ArrowLeft,
+  CheckCircle2,
+  ChevronDown,
+  Search,
+  AlertCircle,
+} from 'lucide-react';
+import { INDIAN_STATES_AND_UTS } from '../utils/statesData';
 
 export interface TravelPreferences {
   starting_location: string;
@@ -14,25 +29,151 @@ export interface TravelPreferences {
 
 interface PlannerFormProps {
   onSubmit: (prefs: TravelPreferences) => void;
+  initialPreferences?: TravelPreferences | null;
   isLoading: boolean;
 }
 
-const POPULAR_DESTINATIONS = ['Rajasthan', 'Kerala', 'Himachal Pradesh', 'Goa', 'Madhya Pradesh', 'Uttarakhand', 'Tamil Nadu', 'Gujarat'];
 const TRAVEL_TYPES = ['Solo', 'Couple', 'Family', 'Friends'];
 const PACES = ['Relaxed', 'Balanced', 'Fast-Paced'];
-const INTEREST_OPTIONS = ['History', 'Culture', 'Architecture', 'Nature', 'Wildlife', 'Spiritual', 'Adventure', 'Beach', 'Food', 'Hill Station'];
+const INTEREST_OPTIONS = [
+  'History',
+  'Culture',
+  'Architecture',
+  'Nature',
+  'Wildlife',
+  'Spiritual',
+  'Adventure',
+  'Beach',
+  'Food',
+  'Hill Station',
+];
 
-export const PlannerForm: React.FC<PlannerFormProps> = ({ onSubmit, isLoading }) => {
+interface SearchableStateDropdownProps {
+  label: string;
+  value: string;
+  placeholder: string;
+  onChange: (val: string) => void;
+}
+
+const SearchableStateDropdown: React.FC<SearchableStateDropdownProps> = ({
+  label,
+  value,
+  placeholder,
+  onChange,
+}) => {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  const filteredStates = INDIAN_STATES_AND_UTS.filter((item) =>
+    item.name.toLowerCase().includes(query.trim().toLowerCase())
+  );
+
+  return (
+    <div ref={containerRef} className="relative">
+      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+        {label}
+      </label>
+
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-left text-sm font-semibold flex items-center justify-between focus:outline-none focus:border-amber-500 hover:border-amber-400 transition-colors cursor-pointer"
+      >
+        <span className={value ? 'text-slate-900' : 'text-slate-400'}>
+          {value || placeholder}
+        </span>
+        <ChevronDown
+          className={`w-4 h-4 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      {open && (
+        <div className="absolute left-0 right-0 mt-2 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 overflow-hidden">
+          <div className="p-2.5 border-b border-slate-100 bg-slate-50 flex items-center gap-2">
+            <Search className="w-4 h-4 text-slate-400 flex-shrink-0" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search state or union territory..."
+              autoFocus
+              className="w-full bg-transparent text-xs font-semibold text-slate-900 focus:outline-none"
+            />
+          </div>
+
+          <div className="max-h-56 overflow-y-auto py-1">
+            {filteredStates.length === 0 ? (
+              <div className="px-4 py-3 text-xs text-slate-400 font-semibold text-center">
+                No matching state or UT found
+              </div>
+            ) : (
+              filteredStates.map((item) => {
+                const isSelected = value === item.name;
+                return (
+                  <button
+                    key={item.name}
+                    type="button"
+                    onClick={() => {
+                      onChange(item.name);
+                      setOpen(false);
+                      setQuery('');
+                    }}
+                    className={`w-full px-4 py-2.5 text-left text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-amber-50 text-amber-800'
+                        : 'text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <span>{item.name}</span>
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">
+                      {item.type}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const PlannerForm: React.FC<PlannerFormProps> = ({
+  onSubmit,
+  initialPreferences,
+  isLoading,
+}) => {
   const [step, setStep] = useState(1);
-  const [prefs, setPrefs] = useState<TravelPreferences>({
-    starting_location: 'New Delhi',
-    destination: 'Rajasthan',
-    num_days: 4,
-    budget: 15000,
-    travel_type: 'Friends',
-    travel_pace: 'Balanced',
-    interests: ['History', 'Culture', 'Food'],
-  });
+  const [validationError, setValidationError] = useState('');
+  const [prefs, setPrefs] = useState<TravelPreferences>(
+    initialPreferences || {
+      starting_location: '',
+      destination: '',
+      num_days: 4,
+      budget: 15000,
+      travel_type: 'Friends',
+      travel_pace: 'Balanced',
+      interests: ['History', 'Culture', 'Food'],
+    }
+  );
+
+  useEffect(() => {
+    if (initialPreferences) {
+      setPrefs(initialPreferences);
+    }
+  }, [initialPreferences]);
 
   const toggleInterest = (interest: string) => {
     if (prefs.interests.includes(interest)) {
@@ -43,11 +184,31 @@ export const PlannerForm: React.FC<PlannerFormProps> = ({ onSubmit, isLoading })
   };
 
   const handleNext = () => {
-    if (step < 3) setStep(step + 1);
-    else onSubmit(prefs);
+    setValidationError('');
+    if (step === 1) {
+      if (!prefs.starting_location.trim() || !prefs.destination.trim()) {
+        setValidationError('Please select both a Starting State and a Destination State.');
+        return;
+      }
+    }
+    if (step < 3) {
+      setStep(step + 1);
+    } else {
+      if (!prefs.starting_location.trim() || !prefs.destination.trim()) {
+        setStep(1);
+        setValidationError('Please select both a Starting State and a Destination State.');
+        return;
+      }
+      if (prefs.interests.length === 0) {
+        setValidationError('Please select at least one travel interest.');
+        return;
+      }
+      onSubmit(prefs);
+    }
   };
 
   const handlePrev = () => {
+    setValidationError('');
     if (step > 1) setStep(step - 1);
   };
 
@@ -68,12 +229,23 @@ export const PlannerForm: React.FC<PlannerFormProps> = ({ onSubmit, isLoading })
             >
               {s < step ? <CheckCircle2 className="w-5 h-5 stroke-[2.5]" /> : s}
             </div>
-            <span className={`text-xs font-extrabold hidden sm:inline ${s === step ? 'text-amber-600' : 'text-slate-400'}`}>
+            <span
+              className={`text-xs font-extrabold hidden sm:inline ${
+                s === step ? 'text-amber-600' : 'text-slate-400'
+              }`}
+            >
               {s === 1 ? 'Route & Duration' : s === 2 ? 'Budget & Group' : 'Interests'}
             </span>
           </div>
         ))}
       </div>
+
+      {validationError && (
+        <div className="mb-5 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 flex-shrink-0" />
+          <span>{validationError}</span>
+        </div>
+      )}
 
       <AnimatePresence mode="wait">
         {step === 1 && (
@@ -89,55 +261,31 @@ export const PlannerForm: React.FC<PlannerFormProps> = ({ onSubmit, isLoading })
                 <MapPin className="w-6 h-6 text-amber-600" />
                 Where are you travelling?
               </h2>
-              <p className="text-xs text-slate-500 font-semibold mt-1">Select starting city & target destination state/city</p>
+              <p className="text-xs text-slate-500 font-semibold mt-1">
+                Select your starting state and destination state across India (same state allowed for local trips)
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  Starting City
-                </label>
-                <input
-                  type="text"
-                  value={prefs.starting_location}
-                  onChange={(e) => setPrefs({ ...prefs, starting_location: e.target.value })}
-                  placeholder="e.g. New Delhi"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-slate-900 focus:outline-none focus:border-amber-500 text-sm font-semibold"
-                />
-              </div>
+              <SearchableStateDropdown
+                label="Select Starting State"
+                value={prefs.starting_location}
+                placeholder="Search starting state / UT..."
+                onChange={(val) => {
+                  setValidationError('');
+                  setPrefs({ ...prefs, starting_location: val });
+                }}
+              />
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  Destination State or City
-                </label>
-                <input
-                  type="text"
-                  value={prefs.destination}
-                  onChange={(e) => setPrefs({ ...prefs, destination: e.target.value })}
-                  placeholder="e.g. Rajasthan"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-slate-900 focus:outline-none focus:border-amber-500 text-sm font-semibold"
-                />
-              </div>
-            </div>
-
-            <div>
-              <span className="block text-xs font-bold text-slate-500 mb-2">Popular Destination Hotspots:</span>
-              <div className="flex flex-wrap gap-2">
-                {POPULAR_DESTINATIONS.map((dest) => (
-                  <button
-                    key={dest}
-                    type="button"
-                    onClick={() => setPrefs({ ...prefs, destination: dest })}
-                    className={`text-xs px-3 py-1.5 rounded-full border transition-all font-bold ${
-                      prefs.destination === dest
-                        ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
-                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-amber-500/50'
-                    }`}
-                  >
-                    {dest}
-                  </button>
-                ))}
-              </div>
+              <SearchableStateDropdown
+                label="Select Destination State"
+                value={prefs.destination}
+                placeholder="Search destination state / UT..."
+                onChange={(val) => {
+                  setValidationError('');
+                  setPrefs({ ...prefs, destination: val });
+                }}
+              />
             </div>
 
             <div>
@@ -173,13 +321,19 @@ export const PlannerForm: React.FC<PlannerFormProps> = ({ onSubmit, isLoading })
                 <IndianRupee className="w-6 h-6 text-emerald-600" />
                 Budget & Travel Companion Style
               </h2>
-              <p className="text-xs text-slate-500 font-semibold mt-1">Set total budget limit & group dynamic</p>
+              <p className="text-xs text-slate-500 font-semibold mt-1">
+                Set total budget limit & group dynamic
+              </p>
             </div>
 
             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200">
               <div className="flex justify-between items-center mb-3">
-                <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">Total Estimated Budget</span>
-                <span className="text-emerald-600 font-black text-xl">₹{prefs.budget.toLocaleString('en-IN')}</span>
+                <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  Total Estimated Budget
+                </span>
+                <span className="text-emerald-600 font-black text-xl">
+                  ₹{prefs.budget.toLocaleString('en-IN')}
+                </span>
               </div>
               <input
                 type="range"
@@ -258,7 +412,9 @@ export const PlannerForm: React.FC<PlannerFormProps> = ({ onSubmit, isLoading })
                 <Heart className="w-6 h-6 text-rose-600" />
                 Select Your Travel Interests
               </h2>
-              <p className="text-xs text-slate-500 font-semibold mt-1">Our 3D weighted AI model matches spots based on selected tags</p>
+              <p className="text-xs text-slate-500 font-semibold mt-1">
+                Our 3D weighted AI model matches spots based on selected tags
+              </p>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -291,7 +447,7 @@ export const PlannerForm: React.FC<PlannerFormProps> = ({ onSubmit, isLoading })
           <button
             type="button"
             onClick={handlePrev}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200 transition-colors"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200 transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" /> Back
           </button>
@@ -303,16 +459,20 @@ export const PlannerForm: React.FC<PlannerFormProps> = ({ onSubmit, isLoading })
           type="button"
           onClick={handleNext}
           disabled={isLoading}
-          className="flex items-center gap-2 px-8 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-sm shadow-lg shadow-amber-500/20 transition-all hover:scale-105"
+          className="flex items-center gap-2 px-8 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-sm shadow-lg shadow-amber-500/20 transition-all hover:scale-105 cursor-pointer"
         >
           {isLoading ? (
             <span className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 animate-spin" /> Computing 3D Matches...
             </span>
           ) : step < 3 ? (
-            <span>Next Step <ArrowRight className="w-4 h-4 inline ms-1" /></span>
+            <span>
+              Next Step <ArrowRight className="w-4 h-4 inline ms-1" />
+            </span>
           ) : (
-            <span><Sparkles className="w-4 h-4 inline me-1.5" /> Generate 3D Trip Matrix</span>
+            <span>
+              <Sparkles className="w-4 h-4 inline me-1.5" /> Generate 3D Trip Matrix
+            </span>
           )}
         </button>
       </div>

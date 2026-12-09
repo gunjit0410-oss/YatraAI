@@ -14,7 +14,7 @@ import {
   Globe,
 } from 'lucide-react';
 import type { Place } from './PlaceCard';
-import { getPlaceImage } from '../utils/imageMapper';
+import { getPlaceImage, buildPlaceFallbackImage } from '../utils/imageMapper';
 import { FEATURES } from '../config/features';
 
 interface PlaceDetailModalProps {
@@ -111,7 +111,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({ place, onClo
     onClose();
   };
 
-  const displayImg = getPlaceImage(place.name, place.image_url);
+  const displayImg = getPlaceImage(place.name, place.image_url, place.city, place.state, place.category);
 
   return (
     <AnimatePresence>
@@ -124,7 +124,18 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({ place, onClo
         >
           {/* Header Image */}
           <div className="relative h-64 w-full bg-slate-100">
-            <img src={displayImg} alt={place.name} className="w-full h-full object-cover" />
+            <img
+              src={displayImg}
+              alt={place.name}
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                const img = e.target as HTMLImageElement;
+                if (!img.dataset.fallbackApplied) {
+                  img.dataset.fallbackApplied = '1';
+                  img.src = buildPlaceFallbackImage(place.name, place.city, place.state, place.category);
+                }
+              }}
+            />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
 
             <button
