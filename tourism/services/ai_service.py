@@ -45,7 +45,7 @@ def generate_fallback_itinerary(preferences: dict, recommended_places: list) -> 
             f"Day {day}: Scenic Nature & Local Traditions",
             f"Day {day}: Heritage Walking Trails & Culinary Discoveries",
             f"Day {day}: Leisure, Shopping & Sunset Viewpoints",
-            f"Day {day}: Regional Highlights & Local Experiences"
+            f"Day {day}: Hidden Gems & Local Experiences"
         ]
 
         title = day_titles[(day - 1) % len(day_titles)]
@@ -119,7 +119,8 @@ def generate_ai_itinerary(preferences: dict, recommended_places: list) -> dict:
     if not flags.get('ENABLE_ADVANCED_AI_RECOMMENDATIONS', True):
         return generate_fallback_itinerary(preferences, recommended_places)
 
-    api_key = getattr(settings, 'AI_API_KEY', '') or os.getenv('AI_API_KEY', '')
+    api_key = getattr(settings, 'GEMINI_API_KEY', '') or getattr(settings, 'AI_API_KEY', '') or os.getenv('GEMINI_API_KEY', '') or os.getenv('AI_API_KEY', '')
+    model_name = getattr(settings, 'GEMINI_MODEL', 'gemini-3.6-flash') or os.getenv('GEMINI_MODEL', 'gemini-3.6-flash')
 
     if not api_key or api_key == 'your_gemini_api_key_here':
         logger.info("AI API key missing or default. Utilizing local fallback itinerary engine.")
@@ -183,7 +184,7 @@ Output strictly valid JSON with NO markdown code blocks or additional text aroun
 """
 
         response = client.models.generate_content(
-            model='gemini-2.5-flash',
+            model=model_name,
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",

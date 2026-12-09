@@ -146,12 +146,22 @@ export function App() {
     }
   };
 
-  // Handle Form Submission (Interest & Destination Recommendations)
+  // Handle Form Submission (Backend Weighted Recommendations with Client Fallback)
   const handleFormSubmit = async (prefs: TravelPreferences) => {
     setPreferences(prefs);
     setLoadingRecommendations(true);
 
     try {
+      const apiRes = await axios.post('/api/recommendations/', prefs);
+      if (apiRes.data && apiRes.data.success && Array.isArray(apiRes.data.recommendations) && apiRes.data.recommendations.length > 0) {
+        const recs: RecommendedPlace[] = apiRes.data.recommendations;
+        setRecommendations(recs);
+        setSelectedPlaces(recs.slice(0, 5));
+        setActiveTab('recommendations');
+        return;
+      }
+
+      // Fallback if specific query has zero strict matches
       const res = await axios.get('/api/places/');
       let matchedPlaces: RecommendedPlace[] = [];
       const placesData = Array.isArray(res.data) ? res.data : (res.data.places || []);
@@ -170,7 +180,7 @@ export function App() {
         const pool = destFiltered.length > 0 ? destFiltered : placesData;
 
         matchedPlaces = pool.map((p: any) => {
-          let score = 55;
+          let score = 50;
           const rationales: string[] = [];
 
           if (
@@ -179,7 +189,7 @@ export function App() {
               p.city.toLowerCase().includes(destQuery) ||
               p.name.toLowerCase().includes(destQuery))
           ) {
-            score += 20;
+            score += 25;
             rationales.push(`Located in ${p.city}, ${p.state}`);
           }
 
@@ -195,6 +205,11 @@ export function App() {
             rationales.push(`Matches ${matchedInterests.slice(0, 2).join(', ')}`);
           }
 
+          if (p.is_hidden_gem) {
+            score += 8;
+            rationales.push('Hidden Gem Destination ✨');
+          }
+
           if (p.rating >= 4.7) {
             score += 5;
             rationales.push('Top Rated Destination');
@@ -205,7 +220,7 @@ export function App() {
             ...p,
             match_score: score,
             match_percentage: matchPct,
-            rationales: rationales.length > 0 ? rationales : ['Recommended Destination'],
+            rationales: rationales.length > 0 ? rationales : ['Popular Destination'],
           };
         });
       }
@@ -232,12 +247,23 @@ export function App() {
     }
   };
 
-  // Generate Day-Wise Itinerary & Budget Estimate
+  // Generate AI Itinerary (Backend Gemini Engine with Deterministic Fallback)
   const handleGenerateItinerary = async () => {
     if (!preferences || selectedPlaces.length === 0) return;
     setGeneratingItinerary(true);
 
     try {
+      const apiRes = await axios.post('/api/generate-itinerary/', {
+        preferences,
+        place_ids: selectedPlaces.map((p) => p.id),
+      });
+
+      if (apiRes.data && apiRes.data.success && Array.isArray(apiRes.data.days) && apiRes.data.days.length > 0) {
+        setItinerary(apiRes.data);
+        setActiveTab('itinerary');
+        return;
+      }
+
       const numDays = preferences.num_days || 3;
       const days = [];
       const slotsPerDay = 3;
@@ -254,7 +280,7 @@ export function App() {
           daySlots.push({
             time_of_day: times[t],
             place_name: currentSpot.name,
-            activity: `Explore ${currentSpot.name} (${currentSpot.category}). Enjoy local sightseeing and cultural heritage.`,
+            activity: `Explore ${currentSpot.name} (${currentSpot.category}). Enjoy local sightseeing and photography.`,
             estimated_cost: currentSpot.estimated_cost,
             duration: currentSpot.recommended_duration,
             latitude: currentSpot.latitude,
@@ -269,7 +295,6 @@ export function App() {
         });
       }
 
-      // Compute itemized trip budget aligned with backend budget estimation
       const activitiesCost = selectedPlaces.reduce((sum, p) => sum + (p.estimated_cost || 500), 0);
       let dailyStay = 1800;
       let dailyFood = 1000;
@@ -397,6 +422,8 @@ export function App() {
                   <HiddenGemsSlider
                     places={allPlaces}
                     onSelectPlace={(place) => setSelectedPlaceDetail(place)}
+                    favouriteIds={favouriteIds}
+                    onToggleFavourite={handleToggleFavourite}
                   />
                 )}
 
@@ -462,7 +489,11 @@ export function App() {
 
       {/* Floating AI Chatbot Widget (Feature Flag Gated) */}
       {FEATURES.ENABLE_CHATBOT && (
-        <AIChatbot isOpen={chatbotOpen} onClose={() => setChatbotOpen(false)} />
+        <AIChatbot
+          isOpen={chatbotOpen}
+          onOpen={() => setChatbotOpen(true)}
+          onClose={() => setChatbotOpen(false)}
+        />
       )}
 
       {/* Place Detail Modal */}

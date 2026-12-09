@@ -11,6 +11,7 @@ interface ChatMessage {
 interface AIChatbotProps {
   isOpen: boolean;
   onClose: () => void;
+  onOpen?: () => void;
 }
 
 const QUICK_PROMPTS = [
@@ -50,14 +51,21 @@ const FormattedChatMessage: React.FC<{ text: string }> = ({ text }) => {
             const match = part.match(/\[(.*?)\]\((.*?)\)/);
             if (match) {
               const label = match[1];
-              const url = match[2];
+              const rawUrl = match[2];
+              const routeMap: Record<string, string> = {
+                '/plan/': '/planner',
+                '/explore/': '/explore',
+                '/my-trips/': '/saved',
+                '/hidden-gems/': '/explore',
+              };
+              const targetHash = routeMap[rawUrl] || rawUrl;
               return (
                 <a
                   key={pIdx}
-                  href={`#${url}`}
+                  href={`#${targetHash}`}
                   onClick={(e) => {
                     e.preventDefault();
-                    window.location.hash = url;
+                    window.location.hash = targetHash;
                   }}
                   className="inline-flex items-center gap-1 bg-amber-500/10 text-amber-700 hover:bg-amber-500 hover:text-white font-extrabold px-2 py-0.5 rounded-full border border-amber-500/30 transition-all mx-1 my-0.5 text-[11px]"
                 >
@@ -85,7 +93,7 @@ const FormattedChatMessage: React.FC<{ text: string }> = ({ text }) => {
   );
 };
 
-export const AIChatbot: React.FC<AIChatbotProps> = ({ isOpen, onClose }) => {
+export const AIChatbot: React.FC<AIChatbotProps> = ({ isOpen, onClose, onOpen }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       sender: 'bot',
@@ -99,13 +107,18 @@ export const AIChatbot: React.FC<AIChatbotProps> = ({ isOpen, onClose }) => {
     const query = textToSend || input;
     if (!query.trim()) return;
 
+    const historyPayload = messages.slice(-6).map((m) => ({
+      role: m.sender === 'user' ? 'user' : 'assistant',
+      content: m.text,
+    }));
+
     const newMsgs: ChatMessage[] = [...messages, { sender: 'user', text: query }];
     setMessages(newMsgs);
     if (!textToSend) setInput('');
     setLoading(true);
 
     try {
-      const res = await axios.post('/api/chat/', { message: query });
+      const res = await axios.post('/api/chat/', { message: query, history: historyPayload });
       if (res.data && res.data.reply) {
         setMessages([...newMsgs, { sender: 'bot', text: res.data.reply }]);
       } else {
@@ -137,7 +150,25 @@ export const AIChatbot: React.FC<AIChatbotProps> = ({ isOpen, onClose }) => {
   };
 
   return (
-    <AnimatePresence>
+    <>
+      {!isOpen && onOpen && (
+        <motion.button
+          initial={{ scale: 0.85, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          whileHover={{ scale: 1.07 }}
+          whileTap={{ scale: 0.95 }}
+          onClick={onOpen}
+          aria-label="Open Yatra AI Assistant"
+          className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white font-black px-4 py-3.5 rounded-full shadow-2xl shadow-amber-500/35 border border-amber-300/40 cursor-pointer"
+        >
+          <span className="relative flex items-center justify-center">
+            <Bot className="w-5 h-5" />
+            <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+          </span>
+          <span className="text-xs tracking-wide hidden sm:inline">Ask Yatra AI</span>
+        </motion.button>
+      )}
+      <AnimatePresence>
       {isOpen && (
         <motion.div
           initial={{ opacity: 0, y: 30, scale: 0.9 }}
@@ -252,6 +283,7 @@ export const AIChatbot: React.FC<AIChatbotProps> = ({ isOpen, onClose }) => {
           </form>
         </motion.div>
       )}
-    </AnimatePresence>
+      </AnimatePresence>
+    </>
   );
 };

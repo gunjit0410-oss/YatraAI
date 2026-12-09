@@ -36,6 +36,8 @@ urlpatterns = [
     path('api/delete-trip/<int:pk>/', views.api_delete_trip_view, name='api_delete_trip'),
     path('api/favourites/', views.api_favourites_list_view, name='api_favourites_list'),
     path('api/toggle-favourite/<int:place_id>/', views.api_toggle_favourite_view, name='api_toggle_favourite'),
+    path('api/recommendations/', views.api_recommendations_view, name='api_recommendations'),
+    path('api/generate-itinerary/', views.api_generate_itinerary_view, name='api_generate_itinerary'),
 ]
 
 

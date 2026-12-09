@@ -17,7 +17,7 @@ interface PlannerFormProps {
   isLoading: boolean;
 }
 
-const POPULAR_DESTINATIONS = ['Rajasthan', 'Kerala', 'Himachal Pradesh', 'Goa', 'Madhya Pradesh', 'Uttarakhand', 'Maharashtra', 'Uttar Pradesh', 'Gujarat'];
+const POPULAR_DESTINATIONS = ['Rajasthan', 'Kerala', 'Himachal Pradesh', 'Goa', 'Madhya Pradesh', 'Uttarakhand', 'Tamil Nadu', 'Gujarat'];
 const TRAVEL_TYPES = ['Solo', 'Couple', 'Family', 'Friends'];
 const PACES = ['Relaxed', 'Balanced', 'Fast-Paced'];
 const INTEREST_OPTIONS = ['History', 'Culture', 'Architecture', 'Nature', 'Wildlife', 'Spiritual', 'Adventure', 'Beach', 'Food', 'Hill Station'];
@@ -258,7 +258,7 @@ export const PlannerForm: React.FC<PlannerFormProps> = ({ onSubmit, isLoading })
                 <Heart className="w-6 h-6 text-rose-600" />
                 Select Your Travel Interests
               </h2>
-              <p className="text-xs text-slate-500 font-semibold mt-1">Choose what you love to discover matching destinations</p>
+              <p className="text-xs text-slate-500 font-semibold mt-1">Our 3D weighted AI model matches spots based on selected tags</p>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -307,12 +307,12 @@ export const PlannerForm: React.FC<PlannerFormProps> = ({ onSubmit, isLoading })
         >
           {isLoading ? (
             <span className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 animate-spin" /> Finding Destinations...
+              <Sparkles className="w-4 h-4 animate-spin" /> Computing 3D Matches...
             </span>
           ) : step < 3 ? (
             <span>Next Step <ArrowRight className="w-4 h-4 inline ms-1" /></span>
           ) : (
-            <span><Sparkles className="w-4 h-4 inline me-1.5" /> Find Matching Places</span>
+            <span><Sparkles className="w-4 h-4 inline me-1.5" /> Generate 3D Trip Matrix</span>
           )}
         </button>
       </div>

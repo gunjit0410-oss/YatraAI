@@ -572,7 +572,7 @@ def api_destinations_list(request):
 @api_view(['GET'])
 def api_places_list(request):
     """DRF Endpoint listing places as JSON with full spatial coordinates & metadata."""
-    places = get_active_places_queryset()[:60]
+    places = get_active_places_queryset()
     enable_hidden_gems = getattr(settings, 'FEATURE_FLAGS', {}).get('ENABLE_HIDDEN_GEMS', True)
     data = []
     for p in places:
@@ -668,8 +668,8 @@ def api_nearby_hotels_view(request):
             'message': 'Hotel recommendations are disabled in this version.'
         }, status=403)
 
-    lat = request.GET.get('lat')
-    lng = request.GET.get('lng')
+    lat = request.GET.get('lat') or request.GET.get('latitude')
+    lng = request.GET.get('lng') or request.GET.get('longitude')
     place_name = request.GET.get('place_name', 'Spot')
     
     try:
@@ -677,7 +677,7 @@ def api_nearby_hotels_view(request):
     except (ValueError, TypeError):
         radius = 5.0
 
-    sort_by = request.GET.get('sort', 'distance')
+    sort_by = request.GET.get('sort') or request.GET.get('sort_by') or 'distance'
 
     if (not lat or not lng) and request.GET.get('place_id'):
         try:
@@ -837,6 +837,157 @@ def api_toggle_favourite_view(request, place_id):
         msg = f"Added {place.name} to Favourites."
 
     return Response({'success': True, 'is_favourite': is_fav, 'place_id': place.id, 'message': msg})
+
+
+@api_view(['POST'])
+def api_recommendations_view(request):
+    """
+    POST API Endpoint returning weighted personalized place recommendations
+    using tourism.services.recommendation.get_recommendations.
+    """
+    try:
+        data = request.data if isinstance(request.data, dict) else json.loads(request.body.decode('utf-8'))
+    except Exception:
+        data = {}
+
+    preferences = {
+        'starting_location': data.get('starting_location', 'New Delhi'),
+        'destination': data.get('destination', ''),
+        'num_days': int(data.get('num_days', 3)),
+        'budget': float(data.get('budget', 15000)),
+        'travel_type': data.get('travel_type', 'Friends'),
+        'travel_pace': data.get('travel_pace', 'Balanced'),
+        'interests': data.get('interests', []),
+        'prefer_hidden_gems': bool(data.get('prefer_hidden_gems', True)),
+    }
+
+    recs = get_recommendations(preferences, limit=12)
+    enable_hidden_gems = getattr(settings, 'FEATURE_FLAGS', {}).get('ENABLE_HIDDEN_GEMS', True)
+    results = []
+    for item in recs:
+        p = item['place']
+        results.append({
+            'id': p.id,
+            'name': p.name,
+            'state': p.state,
+            'city': p.city,
+            'category': p.category,
+            'description': p.description,
+            'short_description': p.short_description,
+            'best_time': p.best_time,
+            'estimated_cost': p.estimated_cost,
+            'recommended_duration': p.recommended_duration,
+            'latitude': p.latitude,
+            'longitude': p.longitude,
+            'rating': p.rating,
+            'image_url': p.image_url,
+            'tags': p.tag_list,
+            'is_hidden_gem': p.is_hidden_gem if enable_hidden_gems else False,
+            'sustainability_score': p.sustainability_score,
+            'match_score': item['score'],
+            'match_percentage': item['score'],
+            'rationales': item['reasons'],
+        })
+
+    return Response({'success': True, 'recommendations': results})
+
+
+@api_view(['POST'])
+def api_generate_itinerary_view(request):
+    """
+    POST API Endpoint generating a personalized day-wise itinerary via Gemini AI
+    (with smart fallback) and itemized budget analysis for the React SPA.
+    """
+    try:
+        data = request.data if isinstance(request.data, dict) else json.loads(request.body.decode('utf-8'))
+    except Exception:
+        data = {}
+
+    preferences = data.get('preferences') or {}
+    place_ids = data.get('place_ids') or []
+
+    if place_ids:
+        places = list(get_active_places_queryset().filter(id__in=place_ids))
+    else:
+        recs = get_recommendations(preferences, limit=6)
+        places = [r['place'] for r in recs]
+
+    itinerary_data = generate_ai_itinerary(preferences, places)
+    budget_info = calculate_trip_budget(preferences, places)
+
+    # Normalize day slots into list format expected by React ItineraryView
+    formatted_days = []
+    for day_obj in itinerary_data.get('days', []):
+        slots = []
+        for time_key, label in [('morning', 'Morning'), ('afternoon', 'Afternoon'), ('evening', 'Evening')]:
+            slot = day_obj.get(time_key)
+            if isinstance(slot, dict):
+                dur_val = slot.get('duration', 3)
+                if isinstance(dur_val, str):
+                    try:
+                        dur_val = float(dur_val.split()[0])
+                    except Exception:
+                        dur_val = 3
+                slots.append({
+                    'time_of_day': label,
+                    'place_name': slot.get('place_name', ''),
+                    'activity': slot.get('activity', ''),
+                    'estimated_cost': float(slot.get('estimated_cost', 500) or 500),
+                    'duration': dur_val,
+                    'latitude': float(slot.get('lat', 0) or 0),
+                    'longitude': float(slot.get('lng', 0) or 0),
+                })
+        formatted_days.append({
+            'day': day_obj.get('day_number', len(formatted_days) + 1),
+            'title': day_obj.get('title', ''),
+            'slots': slots,
+        })
+
+    dest = preferences.get('destination', 'India')
+    num_days = int(preferences.get('num_days', 3))
+    selected_places_serialized = [
+        {
+            'id': p.id,
+            'name': p.name,
+            'state': p.state,
+            'city': p.city,
+            'category': p.category,
+            'description': p.description,
+            'short_description': p.short_description,
+            'best_time': p.best_time,
+            'estimated_cost': p.estimated_cost,
+            'recommended_duration': p.recommended_duration,
+            'latitude': p.latitude,
+            'longitude': p.longitude,
+            'rating': p.rating,
+            'image_url': p.image_url,
+            'tags': p.tag_list,
+            'is_hidden_gem': p.is_hidden_gem,
+            'sustainability_score': p.sustainability_score,
+            'match_score': 90,
+            'match_percentage': 90,
+            'rationales': [],
+        }
+        for p in places
+    ]
+
+    return Response({
+        'success': True,
+        'trip_name': f"{num_days}-Day {dest} Experience",
+        'destination': dest,
+        'num_days': num_days,
+        'total_budget': float(preferences.get('budget', 15000)),
+        'total_estimated_cost': budget_info.get('total_estimated', 0),
+        'budget_status': budget_info.get('status_message', 'Well Within Budget'),
+        'budget_suggestions': budget_info.get('suggestions') or [
+            'Book early for discounts',
+            'Utilize public transport or local shared autos',
+        ],
+        'source': itinerary_data.get('source', 'Gemini AI'),
+        'days': formatted_days,
+        'selected_places': selected_places_serialized,
+    })
+
 
 
 

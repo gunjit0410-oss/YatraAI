@@ -31,7 +31,7 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-panel p-6 rounded-3xl border border-slate-200 shadow-sm bg-white">
         <div>
           <div className="inline-flex items-center gap-1.5 bg-amber-500/10 text-amber-700 text-xs font-extrabold px-3 py-1 rounded-full border border-amber-500/20 mb-2">
-            <Sparkles className="w-3.5 h-3.5 text-amber-600" /> Interest-Based Recommendations
+            <Sparkles className="w-3.5 h-3.5 text-amber-600" /> 3D Preference Matching Matrix
           </div>
           <h2 className="text-2xl sm:text-3xl font-black text-slate-900">Recommended Tourist Spots</h2>
           <p className="text-xs text-slate-500 font-semibold mt-1">
@@ -46,11 +46,11 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
         >
           {isGenerating ? (
             <span className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 animate-spin" /> Creating Your Itinerary...
+              <Sparkles className="w-4 h-4 animate-spin" /> Synthesizing AI Itinerary...
             </span>
           ) : (
             <span>
-              Generate Itinerary ({selectedPlaces.length} Spots) <ArrowRight className="w-4 h-4 inline ms-1" />
+              Generate AI Itinerary ({selectedPlaces.length} Spots) <ArrowRight className="w-4 h-4 inline ms-1" />
             </span>
           )}
         </button>

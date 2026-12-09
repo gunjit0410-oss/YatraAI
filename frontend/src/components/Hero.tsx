@@ -167,7 +167,7 @@ export const Hero: React.FC<HeroProps> = ({ onPlanTripClick, onExploreClick }) =
           transition={{ duration: 0.6 }}
           className="bg-white/92 backdrop-blur-sm border border-slate-200/90 p-8 sm:p-12 rounded-3xl shadow-xl shadow-amber-900/5 flex flex-col items-center gap-6"
         >
-          {/* Top Badge */}
+          {/* Top Hackathon Badge */}
           <motion.div
             initial={{ opacity: 0, y: -15 }}
             animate={{ opacity: 1, y: 0 }}
@@ -175,7 +175,7 @@ export const Hero: React.FC<HeroProps> = ({ onPlanTripClick, onExploreClick }) =
             className="inline-flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-900 px-4 py-1.5 rounded-full text-xs font-bold shadow-xs"
           >
             <Sparkles className="w-4 h-4 text-amber-600" />
-            <span>Incredible India • Smart Travel Planner</span>
+            <span>Incredible India • Smart AI Travel Engine</span>
           </motion.div>
 
           {/* Main Hero Headline */}
@@ -198,7 +198,7 @@ export const Hero: React.FC<HeroProps> = ({ onPlanTripClick, onExploreClick }) =
             transition={{ duration: 0.6, delay: 0.3 }}
             className="text-base sm:text-xl text-slate-600 font-medium max-w-2xl leading-relaxed"
           >
-            Personalized day-wise itineraries, interest-based destination matching, budget estimation, and interactive route maps for seamless travel discovery.
+            AI-powered day-wise itineraries, weighted interest matching, budget optimization, and economic stay recommendations for seamless travel discovery.
           </motion.p>
 
           {/* Action CTAs */}
@@ -263,8 +263,8 @@ export const Hero: React.FC<HeroProps> = ({ onPlanTripClick, onExploreClick }) =
                 <MapPin className="w-4 h-4" />
               </div>
               <div className="text-left">
-                <span className="text-sm font-black text-slate-900">20 Curated Spots</span>
-                <span className="block text-[11px] font-medium text-slate-500">Top Indian Destinations</span>
+                <span className="text-sm font-black text-slate-900">68+ Curated Spots</span>
+                <span className="block text-[11px] font-medium text-slate-500">All 28 Indian States</span>
               </div>
             </div>
 
@@ -273,8 +273,8 @@ export const Hero: React.FC<HeroProps> = ({ onPlanTripClick, onExploreClick }) =
                 <Zap className="w-4 h-4" />
               </div>
               <div className="text-left">
-                <span className="text-sm font-black text-slate-900">Interest Matching</span>
-                <span className="block text-[11px] font-medium text-slate-500">Tailored to Your Style</span>
+                <span className="text-sm font-black text-slate-900">Weighted AI Model</span>
+                <span className="block text-[11px] font-medium text-slate-500">35% Interest & 20% Budget</span>
               </div>
             </div>
 
@@ -283,8 +283,8 @@ export const Hero: React.FC<HeroProps> = ({ onPlanTripClick, onExploreClick }) =
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div className="text-left">
-                <span className="text-sm font-black text-slate-900">Interactive Route Maps</span>
-                <span className="block text-[11px] font-medium text-slate-500">Day-Wise Journey Visuals</span>
+                <span className="text-sm font-black text-slate-900">100% Offline Fallback</span>
+                <span className="block text-[11px] font-medium text-slate-500">Seamless Demo Safety</span>
               </div>
             </div>
           </motion.div>

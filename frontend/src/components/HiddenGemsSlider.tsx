@@ -12,9 +12,16 @@ import { Gem, ChevronLeft, ChevronRight } from 'lucide-react';
 interface HiddenGemsSliderProps {
   places: Place[];
   onSelectPlace?: (place: Place) => void;
+  favouriteIds?: number[];
+  onToggleFavourite?: (id: number) => void;
 }
 
-export const HiddenGemsSlider: React.FC<HiddenGemsSliderProps> = ({ places, onSelectPlace }) => {
+export const HiddenGemsSlider: React.FC<HiddenGemsSliderProps> = ({
+  places,
+  onSelectPlace,
+  favouriteIds = [],
+  onToggleFavourite,
+}) => {
   // Filter places where is_hidden_gem is true, or fallback to top quiet spots
   const hiddenGems = places.filter((p) => p.is_hidden_gem);
   const displayPlaces = hiddenGems.length > 0 ? hiddenGems : places.slice(5, 15);
@@ -78,7 +85,12 @@ export const HiddenGemsSlider: React.FC<HiddenGemsSliderProps> = ({ places, onSe
       >
         {displayPlaces.map((place) => (
           <SwiperSlide key={place.id} className="h-auto">
-            <PlaceCard place={place} onSelect={onSelectPlace} />
+            <PlaceCard
+              place={place}
+              onSelect={onSelectPlace}
+              isFavourite={favouriteIds.includes(place.id)}
+              onToggleFavourite={onToggleFavourite}
+            />
           </SwiperSlide>
         ))}
       </Swiper>

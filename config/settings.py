@@ -148,8 +148,8 @@ GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '') or os.getenv('AI_API_KEY', '')
 AI_API_KEY = GEMINI_API_KEY
 GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.6-flash')
 
-# Feature Flags (Minor Project Mode disables advanced modules while preserving backend code)
-MINOR_PROJECT_MODE = os.getenv('MINOR_PROJECT_MODE', 'True').lower() in ('true', '1', 't')
+# Feature Flags (Full Version enabled by default; set MINOR_PROJECT_MODE=True to restrict)
+MINOR_PROJECT_MODE = os.getenv('MINOR_PROJECT_MODE', 'False').lower() in ('true', '1', 't')
 
 FEATURE_FLAGS = {
     'ENABLE_CHATBOT': not MINOR_PROJECT_MODE,

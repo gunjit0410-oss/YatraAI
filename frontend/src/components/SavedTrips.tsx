@@ -71,7 +71,7 @@ export const SavedTrips: React.FC<SavedTripsProps> = ({
           <Bookmark className="w-3.5 h-3.5 text-amber-600" /> Your Saved Itineraries
         </div>
         <h1 className="text-3xl font-black text-slate-900">My Saved Trips</h1>
-        <p className="text-xs text-slate-500 font-semibold mt-1">Re-visit and manage your saved travel itineraries and favourite destinations</p>
+        <p className="text-xs text-slate-500 font-semibold mt-1">Re-visit and manage your saved 3D itineraries</p>
       </div>
 
       {loading ? (
@@ -82,7 +82,7 @@ export const SavedTrips: React.FC<SavedTripsProps> = ({
         <div className="glass-panel p-12 rounded-3xl text-center border border-slate-200 bg-white shadow-sm flex flex-col items-center gap-3">
           <Bookmark className="w-12 h-12 text-slate-400" />
           <h3 className="text-lg font-bold text-slate-900">No Saved Trips Yet</h3>
-          <p className="text-xs text-slate-500 font-semibold">Create a trip itinerary and click "Save Trip" to save it here!</p>
+          <p className="text-xs text-slate-500 font-semibold">Generate an AI trip itinerary and click "Save Trip" to save it here!</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -120,7 +120,7 @@ export const SavedTrips: React.FC<SavedTripsProps> = ({
                 onClick={() => t.itinerary_json && onLoadItinerary(t.itinerary_json)}
                 className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs shadow-md shadow-amber-500/20 transition-all cursor-pointer"
               >
-                View Itinerary <ArrowRight className="w-4 h-4" />
+                View 3D Itinerary <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           ))}

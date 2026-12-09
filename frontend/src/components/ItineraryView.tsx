@@ -91,7 +91,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
           <div>
             <div className="inline-flex items-center gap-2 bg-amber-50 text-amber-800 px-3.5 py-1 rounded-full border border-amber-500/20 text-xs font-extrabold mb-3">
               <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-              Personalized Day-Wise Itinerary
+              Generated with Gemini 3D AI Engine
             </div>
             <h1 className="text-3xl sm:text-4xl font-black text-slate-900">{itinerary.trip_name}</h1>
             <p className="text-sm text-slate-500 font-semibold mt-1">
@@ -170,7 +170,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
       <div>
         <div className="flex justify-between items-center mb-3">
           <h3 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
-            <MapPin className="w-5 h-5 text-amber-600" /> Interactive Route & Waypoints Map
+            <MapPin className="w-5 h-5 text-amber-600" /> 3D Route & Waypoints Map
           </h3>
           <a
             href={fullCircuitUrl}
