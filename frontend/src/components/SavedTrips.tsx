@@ -66,51 +66,58 @@ export const SavedTrips: React.FC<SavedTripsProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 lg:px-8 py-8 flex flex-col gap-8 text-left">
-      <div className="glass-panel p-6 sm:p-8 rounded-3xl border border-slate-200 bg-white shadow-sm">
-        <div className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-800 text-xs font-bold px-3 py-1 rounded-full border border-amber-500/20 mb-2">
-          <Bookmark className="w-3.5 h-3.5 text-amber-600" /> Your Saved Itineraries
+      <div className="glass-panel p-6 sm:p-8 rounded-3xl">
+        <div className="inline-flex items-center gap-1.5 bg-[#202D26] text-[#D4B779] text-xs font-bold px-3 py-1 rounded-full border border-[#D4B779]/30 mb-2">
+          <Bookmark className="w-3.5 h-3.5 text-[#10B981]" /> Your Saved Itineraries
         </div>
-        <h1 className="text-3xl font-black text-slate-900">My Saved Trips</h1>
-        <p className="text-xs text-slate-500 font-semibold mt-1">Re-visit and manage your saved 3D itineraries</p>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#F5F5F0]">
+          My Saved Trips
+        </h1>
+        <p className="text-xs text-[#A1A9A3] font-semibold mt-1">
+          Re-open your saved itineraries and manage favourite destinations
+        </p>
       </div>
 
       {loading ? (
-        <div className="py-20 text-center text-slate-500 text-sm font-semibold animate-pulse">
+        <div className="py-20 text-center text-[#A1A9A3] text-sm font-semibold animate-pulse">
           Fetching saved itineraries...
         </div>
       ) : trips.length === 0 ? (
-        <div className="glass-panel p-12 rounded-3xl text-center border border-slate-200 bg-white shadow-sm flex flex-col items-center gap-3">
-          <Bookmark className="w-12 h-12 text-slate-400" />
-          <h3 className="text-lg font-bold text-slate-900">No Saved Trips Yet</h3>
-          <p className="text-xs text-slate-500 font-semibold">Generate an AI trip itinerary and click "Save Trip" to save it here!</p>
+        <div className="glass-panel p-12 rounded-3xl text-center flex flex-col items-center gap-3">
+          <Bookmark className="w-12 h-12 text-[#D4B779]" />
+          <h3 className="text-lg font-bold text-[#F5F5F0]">No Saved Trips Yet</h3>
+          <p className="text-xs text-[#A1A9A3] font-semibold">
+            Generate an AI trip itinerary and click &quot;Save Trip&quot; to bookmark it here.
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {trips.map((t) => (
             <div
               key={t.id}
-              className="glass-card p-6 rounded-3xl border border-slate-200 flex flex-col justify-between gap-4 hover:border-amber-500/50 transition-all shadow-sm"
+              className="glass-card p-6 rounded-3xl flex flex-col justify-between gap-4"
             >
               <div>
-                <div className="flex justify-between items-start">
-                  <h3 className="text-lg font-black text-slate-900">{t.trip_name}</h3>
+                <div className="flex justify-between items-start gap-2">
+                  <h3 className="text-lg font-black text-[#F5F5F0]">{t.trip_name}</h3>
                   <button
                     onClick={() => deleteTrip(t.id)}
-                    className="p-2 text-slate-400 hover:text-rose-600 transition-colors"
+                    aria-label="Delete saved trip"
+                    className="p-2 text-[#A1A9A3] hover:text-rose-400 transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
 
-                <p className="text-xs text-slate-500 font-bold flex items-center gap-1 mt-1">
-                  <MapPin className="w-3.5 h-3.5 text-rose-500" /> {t.destination}
+                <p className="text-xs text-[#A1A9A3] font-bold flex items-center gap-1 mt-1">
+                  <MapPin className="w-3.5 h-3.5 text-[#10B981]" /> {t.destination}
                 </p>
 
-                <div className="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-100 mt-4 text-xs font-bold">
-                  <div className="flex items-center gap-1.5 text-slate-700">
-                    <Calendar className="w-4 h-4 text-sky-600" /> {t.num_days} Days
+                <div className="grid grid-cols-2 gap-2 bg-[#111815] p-3 rounded-2xl border border-[#26362E] mt-4 text-xs font-bold">
+                  <div className="flex items-center gap-1.5 text-[#F5F5F0]">
+                    <Calendar className="w-4 h-4 text-[#D4B779]" /> {t.num_days} Days
                   </div>
-                  <div className="flex items-center gap-1.5 text-emerald-600">
+                  <div className="flex items-center gap-1.5 text-[#10B981]">
                     <IndianRupee className="w-4 h-4" /> ₹{t.budget.toLocaleString('en-IN')}
                   </div>
                 </div>
@@ -118,21 +125,22 @@ export const SavedTrips: React.FC<SavedTripsProps> = ({
 
               <button
                 onClick={() => t.itinerary_json && onLoadItinerary(t.itinerary_json)}
-                className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs shadow-md shadow-amber-500/20 transition-all cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-[#10B981] hover:bg-[#34D399] text-[#080B0A] font-black text-xs shadow-md shadow-[#10B981]/20 transition-all cursor-pointer"
               >
-                View 3D Itinerary <ArrowRight className="w-4 h-4" />
+                View Itinerary <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           ))}
         </div>
       )}
 
-      {/* Favourite Destinations Section */}
       {favourites.length > 0 && (
-        <div className="flex flex-col gap-5 pt-4 border-t border-slate-200">
+        <div className="flex flex-col gap-5 pt-6 border-t border-[#26362E]">
           <div className="flex items-center gap-2">
-            <Heart className="w-5 h-5 text-rose-500 fill-rose-500" />
-            <h2 className="text-2xl font-black text-slate-900">Favourite Destinations</h2>
+            <Heart className="w-5 h-5 text-[#10B981] fill-[#10B981]" />
+            <h2 className="font-display text-3xl font-bold text-[#F5F5F0]">
+              Favourite Destinations
+            </h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {favourites.map((place) => (

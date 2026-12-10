@@ -1,49 +1,83 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import autoAnimate from '@formkit/auto-animate';
 import { PlaceCard } from './PlaceCard';
 import type { Place } from './PlaceCard';
-import { Search, Gem, Compass } from 'lucide-react';
+import { Search, Gem, Compass, ChevronDown, ChevronUp } from 'lucide-react';
 import { FEATURES } from '../config/features';
 import { INDIAN_STATES_AND_UTS } from '../utils/statesData';
 
-const CATEGORIES = ['All', 'Heritage', 'Nature', 'Adventure', 'Spiritual', 'Wildlife', 'Beach', 'Hill Station', 'Culture'];
+const CATEGORIES = [
+  'All',
+  'Heritage',
+  'Nature',
+  'Adventure',
+  'Spiritual',
+  'Wildlife',
+  'Beach',
+  'Hill Station',
+  'Culture',
+];
+
+function canonicalState(raw: string): string {
+  const s = (raw || '').trim().toLowerCase().replace('&', 'and');
+  if (s === 'j&k' || s === 'jammu & kashmir' || s === 'jammu and kashmir') return 'jammu and kashmir';
+  if (s === 'orissa' || s === 'odisha') return 'odisha';
+  if (s === 'pondicherry' || s === 'puducherry') return 'puducherry';
+  if (s === 'new delhi' || s === 'nct of delhi' || s === 'delhi') return 'delhi';
+  if (s === 'uttaranchal' || s === 'uttarakhand') return 'uttarakhand';
+  return s;
+}
 
 export const ExploreGrid: React.FC<{
   onSelectPlace?: (place: Place) => void;
   limit?: number;
+  homeCollapsible?: boolean;
   onExploreClick?: () => void;
   initialCategory?: string;
+  initialState?: string;
   favouriteIds?: number[];
   onToggleFavourite?: (id: number) => void;
-}> = ({ onSelectPlace, limit, onExploreClick, initialCategory = 'All', favouriteIds = [], onToggleFavourite }) => {
+}> = ({
+  onSelectPlace,
+  limit,
+  homeCollapsible = false,
+  onExploreClick,
+  initialCategory = 'All',
+  initialState = 'All',
+  favouriteIds = [],
+  onToggleFavourite,
+}) => {
   const [places, setPlaces] = useState<Place[]>([]);
   const [search, setSearch] = useState('');
-  const [selectedState, setSelectedState] = useState('All');
+  const [selectedState, setSelectedState] = useState(initialState || 'All');
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [onlyHiddenGems, setOnlyHiddenGems] = useState(false);
   const [loading, setLoading] = useState(true);
   const [discovering, setDiscovering] = useState(false);
 
+  const initialHomeCount = limit || 6;
+  const maxHomeExpanded = 18;
+  const [visibleHomeCount, setVisibleHomeCount] = useState<number>(initialHomeCount);
+
   useEffect(() => {
     setSelectedCategory(initialCategory || 'All');
-  }, [initialCategory]);
-
-  const parentRef = useRef<HTMLDivElement>(null);
+    setVisibleHomeCount(initialHomeCount);
+  }, [initialCategory, initialHomeCount]);
 
   useEffect(() => {
-    if (parentRef.current) {
-      autoAnimate(parentRef.current, { duration: 350, easing: 'ease-in-out' });
-    }
-  }, [parentRef]);
+    if (initialState) setSelectedState(initialState);
+  }, [initialState]);
 
   useEffect(() => {
     const fetchPlaces = async () => {
       try {
         const res = await axios.get('/api/places/');
-        const placesData = Array.isArray(res.data) ? res.data : (res.data.places || []);
+        const placesData = Array.isArray(res.data) ? res.data : res.data.places || [];
         if (Array.isArray(placesData)) {
-          setPlaces(placesData);
+          // Deduplicate by id safely
+          const uniqueMap = new Map<number, Place>();
+          placesData.forEach((p: Place) => uniqueMap.set(p.id, p));
+          setPlaces(Array.from(uniqueMap.values()));
         }
       } catch (err) {
         console.error('Failed to fetch places:', err);
@@ -54,7 +88,6 @@ export const ExploreGrid: React.FC<{
     fetchPlaces();
   }, []);
 
-  // Dynamically discover places via External Places API when a specific Indian State/UT is selected
   useEffect(() => {
     if (!selectedState || selectedState === 'All') return;
     let cancelled = false;
@@ -89,46 +122,61 @@ export const ExploreGrid: React.FC<{
 
   const filteredPlaces = places.filter((p) => {
     const matchesSearch =
+      !search.trim() ||
       p.name.toLowerCase().includes(search.toLowerCase()) ||
       p.city.toLowerCase().includes(search.toLowerCase()) ||
       p.state.toLowerCase().includes(search.toLowerCase());
-    const normPlaceState = p.state.toLowerCase().replace('&', 'and');
-    const normSelState = selectedState.toLowerCase().replace('&', 'and');
     const matchesState =
-      selectedState === 'All' ||
-      normPlaceState.includes(normSelState) ||
-      normSelState.includes(normPlaceState);
+      selectedState === 'All' || canonicalState(p.state) === canonicalState(selectedState);
     const matchesCategory = selectedCategory === 'All' || p.category === selectedCategory;
     const matchesGem = !FEATURES.ENABLE_HIDDEN_GEMS || !onlyHiddenGems || p.is_hidden_gem;
     return matchesSearch && matchesState && matchesCategory && matchesGem;
   });
 
-  const displayedPlaces = limit ? filteredPlaces.slice(0, limit) : filteredPlaces;
+  const maxCapForHome = Math.min(filteredPlaces.length, maxHomeExpanded);
+  const displayedPlaces = homeCollapsible
+    ? filteredPlaces.slice(0, visibleHomeCount)
+    : limit
+    ? filteredPlaces.slice(0, limit)
+    : filteredPlaces;
+
+  const isExpandedAllHome = visibleHomeCount >= maxCapForHome;
+
+  const handleToggleShowMore = () => {
+    if (isExpandedAllHome) {
+      setVisibleHomeCount(initialHomeCount);
+    } else {
+      setVisibleHomeCount((prev) => Math.min(maxCapForHome, prev + 6));
+    }
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 lg:px-8 py-8 flex flex-col gap-8 text-left">
-      {/* Title & Filter Header */}
-      <div className="glass-panel p-6 sm:p-8 rounded-3xl border border-slate-200 bg-white shadow-sm flex flex-col gap-6">
+      {/* Header Panel */}
+      <div className="glass-panel p-6 sm:p-8 rounded-3xl flex flex-col gap-6">
         <div>
-          <div className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-800 text-xs font-bold px-3 py-1 rounded-full border border-amber-500/20 mb-2">
-            <Compass className="w-3.5 h-3.5 text-amber-600" /> Explore India's Wonders
+          <div className="inline-flex items-center gap-1.5 bg-[#202D26] text-[#D4B779] text-xs font-bold px-3 py-1 rounded-full border border-[#D4B779]/30 mb-2">
+            <Compass className="w-3.5 h-3.5 text-[#10B981]" /> Verified India Catalog
           </div>
-          <h1 className="text-3xl font-black text-slate-900">Top Tourist Destinations</h1>
-          <p className="text-xs text-slate-500 font-semibold mt-1">
-            Discover {filteredPlaces.length} incredible spots across architecture, nature, spirituality, and wild sanctuaries.
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#F5F5F0]">
+            {homeCollapsible ? 'Curated Indian Destinations' : 'Top Tourist Destinations'}
+          </h1>
+          <p className="text-xs text-[#A1A9A3] font-semibold mt-1">
+            Showing {displayedPlaces.length} of {filteredPlaces.length} verified destinations
+            {selectedState !== 'All' ? ` strictly inside ${selectedState}` : ' across India'}.
           </p>
         </div>
 
         {/* Search, State Selector & Gem Toggle */}
         <div className="flex flex-col sm:flex-row items-center gap-4">
           <div className="relative w-full sm:flex-grow">
-            <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#A1A9A3] absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by spot name, city, or state (e.g. Kedarnath, Jaipur)..."
-              className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-11 pr-4 py-3 text-slate-900 text-xs font-semibold focus:outline-none focus:border-amber-500"
+              placeholder="Search by monument, city, or state (e.g. Chitrakote, Jaipur)..."
+              className="w-full bg-[#202D26] border border-[#26362E] rounded-2xl pl-11 pr-4 py-3 text-[#F5F5F0] placeholder-[#A1A9A3]/60 text-xs font-semibold focus:outline-none focus:border-[#10B981]"
             />
           </div>
 
@@ -137,7 +185,7 @@ export const ExploreGrid: React.FC<{
               value={selectedState}
               onChange={(e) => setSelectedState(e.target.value)}
               aria-label="Filter by Indian State or Union Territory"
-              className="w-full sm:w-56 bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-slate-800 text-xs font-bold focus:outline-none focus:border-amber-500 cursor-pointer"
+              className="w-full sm:w-60 bg-[#202D26] border border-[#26362E] rounded-2xl px-4 py-3 text-[#F5F5F0] text-xs font-bold focus:outline-none focus:border-[#10B981] cursor-pointer"
             >
               <option value="All">All States &amp; UTs (India)</option>
               {INDIAN_STATES_AND_UTS.map((st) => (
@@ -151,10 +199,10 @@ export const ExploreGrid: React.FC<{
           {FEATURES.ENABLE_HIDDEN_GEMS && (
             <button
               onClick={() => setOnlyHiddenGems(!onlyHiddenGems)}
-              className={`w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 rounded-2xl border text-xs font-extrabold transition-all ${
+              className={`w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 rounded-2xl border text-xs font-extrabold transition-colors cursor-pointer ${
                 onlyHiddenGems
-                  ? 'bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-500/20'
-                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-500/40'
+                  ? 'bg-[#10B981] text-[#080B0A] border-[#10B981]'
+                  : 'bg-[#202D26] text-[#A1A9A3] border-[#26362E] hover:border-[#10B981]/50 hover:text-[#F5F5F0]'
               }`}
             >
               <Gem className="w-4 h-4" />
@@ -164,15 +212,15 @@ export const ExploreGrid: React.FC<{
         </div>
 
         {/* Category Chips */}
-        <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+        <div className="flex flex-wrap gap-2 pt-3 border-t border-[#26362E]">
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`text-xs px-4 py-2 rounded-full font-bold transition-all border ${
+              className={`text-xs px-4 py-2 rounded-full font-bold transition-colors border cursor-pointer ${
                 selectedCategory === cat
-                  ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
-                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900 hover:border-slate-300'
+                  ? 'bg-[#10B981] text-[#080B0A] border-[#10B981]'
+                  : 'bg-[#202D26] text-[#A1A9A3] border-[#26362E] hover:text-[#F5F5F0] hover:border-[#10B981]/50'
               }`}
             >
               {cat}
@@ -181,20 +229,22 @@ export const ExploreGrid: React.FC<{
         </div>
       </div>
 
-      {/* Grid with AutoAnimate Fluid Morphing */}
+      {/* Results Grid (Fixed-row consistent sizing) */}
       {loading || discovering ? (
-        <div className="py-20 text-center text-slate-500 text-sm font-semibold animate-pulse">
-          {discovering ? `Discovering places in ${selectedState} via Places API...` : 'Loading destination catalog...'}
+        <div className="py-20 text-center text-[#A1A9A3] text-sm font-semibold">
+          {discovering
+            ? `Discovering verified attractions in ${selectedState} via Places API...`
+            : 'Loading destination catalog...'}
         </div>
       ) : displayedPlaces.length === 0 ? (
-        <div className="py-20 text-center text-slate-500 text-sm font-semibold">
-          No destinations matched your criteria.
+        <div className="glass-panel p-12 rounded-3xl text-center text-[#A1A9A3] text-sm font-semibold">
+          No verified destinations matched your filter criteria in {selectedState === 'All' ? 'India' : selectedState}.
         </div>
       ) : (
         <div className="flex flex-col gap-8">
-          <div ref={parentRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
             {displayedPlaces.map((p) => (
-              <div key={p.id}>
+              <div key={p.id} className="h-full">
                 <PlaceCard
                   place={p}
                   onSelect={onSelectPlace}
@@ -205,14 +255,44 @@ export const ExploreGrid: React.FC<{
             ))}
           </div>
 
-          {/* View All Button when Limited */}
-          {limit && filteredPlaces.length > limit && onExploreClick && (
+          {/* Show More / Show Less In-Place Homepage Control */}
+          {homeCollapsible && filteredPlaces.length > initialHomeCount && (
+            <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+              <button
+                type="button"
+                onClick={handleToggleShowMore}
+                className="inline-flex items-center gap-2 bg-[#10B981] hover:bg-[#34D399] text-[#080B0A] font-black px-8 py-3.5 rounded-2xl shadow-lg shadow-[#10B981]/20 text-sm transition-colors cursor-pointer"
+              >
+                {isExpandedAllHome ? (
+                  <>
+                    Show Less <ChevronUp className="w-4 h-4" />
+                  </>
+                ) : (
+                  <>
+                    Show More <ChevronDown className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+
+              {onExploreClick && (
+                <button
+                  type="button"
+                  onClick={onExploreClick}
+                  className="inline-flex items-center gap-2 bg-[#202D26] hover:bg-[#19251F] text-[#F5F5F0] border border-[#26362E] hover:border-[#10B981] font-bold px-6 py-3.5 rounded-2xl text-sm transition-colors cursor-pointer"
+                >
+                  Open Full Catalog ({filteredPlaces.length}) →
+                </button>
+              )}
+            </div>
+          )}
+
+          {!homeCollapsible && limit && filteredPlaces.length > limit && onExploreClick && (
             <div className="flex justify-center pt-4">
               <button
                 onClick={onExploreClick}
-                className="bg-amber-500 hover:bg-amber-600 text-white font-extrabold px-8 py-3.5 rounded-2xl shadow-lg shadow-amber-500/20 text-sm transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                className="bg-[#10B981] hover:bg-[#34D399] text-[#080B0A] font-black px-8 py-3.5 rounded-2xl shadow-lg shadow-[#10B981]/20 text-sm transition-colors cursor-pointer"
               >
-                View All {filteredPlaces.length} Destinations →
+                Explore All {filteredPlaces.length} Destinations →
               </button>
             </div>
           )}

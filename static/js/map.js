@@ -20,8 +20,8 @@ if (typeof L !== 'undefined' && L.Icon && L.Icon.Default) {
 function createYatraTileLayer() {
     const esriUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
     return L.tileLayer(esriUrl, {
-        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom',
-        maxZoom: 19,
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, OpenStreetMap contributors',
+        maxZoom: 18,
         minZoom: 3
     });
 }

@@ -19,7 +19,7 @@
     top: 22px;
     left: 0;
     height: 4px;
-    background: #e2e8f0;
+    background: #26362E;
     width: 100%;
     z-index: 0;
     transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
@@ -27,7 +27,7 @@
 
 .wizard-progress-line-fill {
     height: 100%;
-    background: linear-gradient(90deg, #ff6f00, #ffab00);
+    background: linear-gradient(90deg, #047857, #10B981);
     width: 0%;
     transition: width 0.4s ease;
 }
@@ -36,9 +36,9 @@
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    background: white;
-    border: 3px solid #cbd5e1;
-    color: #64748b;
+    background: #19251F;
+    border: 3px solid #26362E;
+    color: #A1A9A3;
     font-weight: 800;
     font-size: 1rem;
     display: flex;
@@ -47,21 +47,21 @@
     position: relative;
     z-index: 2;
     transition: all 0.3s ease;
-    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.4);
 }
 
 .wizard-step-node.active {
-    border-color: #ff6f00;
-    background: #ff6f00;
-    color: white;
+    border-color: #10B981;
+    background: #10B981;
+    color: #080B0A;
     transform: scale(1.15);
-    box-shadow: 0 0 0 6px rgba(255, 111, 0, 0.2);
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.2);
 }
 
 .wizard-step-node.completed {
-    border-color: #059669;
-    background: #059669;
-    color: white;
+    border-color: #047857;
+    background: #047857;
+    color: #F5F5F0;
 }
 
 .wizard-step-label {
@@ -69,17 +69,16 @@
     top: 56px;
     font-size: 0.75rem;
     font-weight: 700;
-    color: #64748b;
+    color: #A1A9A3;
     white-space: nowrap;
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
 
 .wizard-step-node.active .wizard-step-label {
-    color: #ff6f00;
+    color: #34D399;
 }
 
-/* Step Container Animations */
 .wizard-step-content {
     display: none;
     opacity: 0;
@@ -93,33 +92,33 @@
     transform: translateY(0);
 }
 
-/* Option Cards (Travelers, Pace, Interests) */
 .option-card-selectable {
-    border: 2px solid #cbd5e1;
+    border: 2px solid #26362E;
     border-radius: 1.25rem;
     padding: 1.5rem;
-    background: #ffffff;
+    background: #202D26;
+    color: #F5F5F0;
     cursor: pointer;
     transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     text-align: center;
     position: relative;
     user-select: none;
     opacity: 1 !important;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
 }
 
 .option-card-selectable:hover {
-    border-color: #ffab00;
+    border-color: #10B981;
     transform: translateY(-4px);
-    box-shadow: 0 12px 24px -5px rgba(255, 111, 0, 0.2);
+    box-shadow: 0 12px 24px -5px rgba(16, 185, 129, 0.2);
 }
 
 .option-card-selectable.selected {
-    border-color: #ff6f00;
-    background: #fff8f1;
-    box-shadow: 0 12px 28px -5px rgba(255, 111, 0, 0.3);
+    border-color: #10B981;
+    background: #047857;
+    color: #F5F5F0;
+    box-shadow: 0 12px 28px -5px rgba(16, 185, 129, 0.3);
 }
-
 
 .option-card-selectable.selected::after {
     content: "\f00c";
@@ -128,8 +127,8 @@
     position: absolute;
     top: 10px;
     right: 12px;
-    background: #ff6f00;
-    color: white;
+    background: #10B981;
+    color: #080B0A;
     width: 24px;
     height: 24px;
     border-radius: 50%;
@@ -141,7 +140,7 @@
 
 .option-card-icon {
     font-size: 2.2rem;
-    color: #ff6f00;
+    color: #D4B779;
     margin-bottom: 0.75rem;
     transition: transform 0.3s ease;
 }

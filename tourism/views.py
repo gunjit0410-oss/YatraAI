@@ -17,6 +17,7 @@ from .services.ai_service import generate_ai_itinerary
 from .services.budget_service import calculate_trip_budget
 from .services.places_service import (
     INDIAN_STATES_AND_UTS,
+    build_exact_state_q,
     discover_places_for_state,
     get_state_coordinates,
     normalize_state_name,
@@ -198,11 +199,7 @@ def explore_view(request):
 
     if state:
         norm_state = normalize_state_name(state)
-        state_filter = Q(state__icontains=state)
-        if norm_state and norm_state.lower() != state.lower():
-            state_filter |= Q(state__icontains=norm_state)
-        if ' and ' in norm_state.lower():
-            state_filter |= Q(state__icontains=norm_state.lower().replace(' and ', ' & '))
+        state_filter = build_exact_state_q(norm_state or state)
 
         if qs.filter(state_filter).count() < 4:
             discover_places_for_state(norm_state or state, query=query, category=category, limit=12)
@@ -265,7 +262,10 @@ def plan_trip_view(request):
             initial_data = {'destination': normalize_state_name(initial_dest)} if initial_dest else {}
             form = PlanTripForm(initial=initial_data)
 
-    return render(request, 'plan_trip.html', {'form': form})
+    return render(request, 'plan_trip.html', {
+        'form': form,
+        'initial_step': request.GET.get('step', '1'),
+    })
 
 
 def recommendations_view(request):
@@ -697,6 +697,7 @@ def api_nearby_hotels_view(request):
         radius = 5.0
 
     sort_by = request.GET.get('sort') or request.GET.get('sort_by') or 'distance'
+    max_budget = request.GET.get('max_budget')
 
     if (not lat or not lng) and request.GET.get('place_id'):
         try:
@@ -709,7 +710,14 @@ def api_nearby_hotels_view(request):
             pass
 
     from .services.hotel_service import get_nearby_hotels
-    hotels = get_nearby_hotels(lat=lat, lng=lng, place_name=place_name, radius_km=radius, sort_by=sort_by)
+    hotels = get_nearby_hotels(
+        lat=lat,
+        lng=lng,
+        place_name=place_name,
+        radius_km=radius,
+        sort_by=sort_by,
+        max_budget=max_budget,
+    )
 
     return Response({
         'success': True,
@@ -945,7 +953,8 @@ def api_generate_itinerary_view(request):
     }
 
     if place_ids:
-        places = list(get_active_places_queryset().filter(id__in=place_ids))
+        places_map = get_active_places_queryset().in_bulk(place_ids)
+        places = [places_map[pid] for pid in place_ids if pid in places_map]
     else:
         recs = get_recommendations(preferences, limit=6)
         places = [r['place'] for r in recs]
@@ -1088,6 +1097,76 @@ def api_places_discover_view(request):
         for p in places
     ]
     return Response({'success': True, 'places': serialized, 'count': len(serialized)})
+
+
+@api_view(['POST'])
+def api_narration_view(request):
+    """
+    POST API Endpoint returning a 100% pure target-language audio narration script
+    split into smooth speakable sentences so frontend TTS never switches to English mid-speech.
+    """
+    try:
+        data = request.data if isinstance(request.data, dict) else json.loads(request.body.decode('utf-8'))
+    except Exception:
+        data = {}
+
+    place_id = data.get('place_id')
+    place_name = (data.get('place_name') or '').strip()
+    city = (data.get('city') or '').strip()
+    state = (data.get('state') or '').strip()
+    category = (data.get('category') or 'Destination').strip()
+    description = (data.get('description') or '').strip()
+    best_time = (data.get('best_time') or '').strip()
+    lang_key = (data.get('language') or 'en').strip().lower()
+
+    if place_id and not description:
+        try:
+            p = TouristPlace.objects.get(pk=place_id)
+            place_name = place_name or p.name
+            city = city or p.city
+            state = state or p.state
+            category = p.category or category
+            description = p.description or p.short_description
+            best_time = best_time or p.best_time
+        except TouristPlace.DoesNotExist:
+            pass
+
+    if not place_name:
+        return Response({'success': False, 'message': 'place_name is required.'}, status=400)
+
+    from .services.narration_service import generate_native_narration
+    payload = generate_native_narration(
+        place_name=place_name,
+        city=city,
+        state=state,
+        category=category,
+        description=description,
+        best_time=best_time,
+        lang_key=lang_key,
+    )
+    return Response(payload)
+
+
+def api_narration_audio_view(request):
+    """
+    GET API Endpoint returning native-language MP3 audio for an individual sentence chunk.
+    Ensures all supported languages (Hindi, Gujarati, Marathi, Telugu, Malayalam, Bhojpuri, English)
+    speak exclusively in the requested language on every OS/browser without English fallback.
+    """
+    lang_key = (request.GET.get('lang') or '').strip().lower()
+    text = (request.GET.get('text') or '').strip()
+
+    if not lang_key or not text:
+        return JsonResponse({'success': False, 'message': 'Both lang and text parameters are required.'}, status=400)
+
+    from .services.narration_service import synthesize_narration_audio
+    audio_bytes, err_msg = synthesize_narration_audio(text, lang_key)
+    if not audio_bytes:
+        return JsonResponse({'success': False, 'message': err_msg or 'Audio unavailable.'}, status=503)
+
+    response = HttpResponse(audio_bytes, content_type='audio/mpeg')
+    response['Cache-Control'] = 'public, max-age=86400'
+    return response
 
 
 def api_place_photo_proxy_view(request):

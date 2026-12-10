@@ -66,10 +66,10 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 }) => {
   useEffect(() => {
     confetti({
-      particleCount: 80,
-      spread: 70,
+      particleCount: 70,
+      spread: 65,
       origin: { y: 0.6 },
-      colors: ['#f59e0b', '#10b981', '#06b6d4'],
+      colors: ['#10B981', '#34D399', '#D4B779'],
     });
   }, []);
 
@@ -78,66 +78,71 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
     Math.round((itinerary.total_estimated_cost / (itinerary.total_budget || 1)) * 100)
   );
 
-  // Build Full Master Circuit Google Maps Direction URL starting from Starting State
   const selectedSpots = itinerary.selected_places || [];
   const originParam = encodeURIComponent(itinerary.starting_location || itinerary.destination);
-  const fullCircuitUrl = selectedSpots.length > 0
-    ? `https://www.google.com/maps/dir/${originParam}/${selectedSpots
-        .map((s) => `${s.latitude},${s.longitude}`)
-        .join('/')}`
-    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(itinerary.destination)}`;
+  const fullCircuitUrl =
+    selectedSpots.length > 0
+      ? `https://www.google.com/maps/dir/${originParam}/${selectedSpots
+          .map((s) => `${s.latitude},${s.longitude}`)
+          .join('/')}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(itinerary.destination)}`;
+
+  const seenHotelSpots = new Set<string>();
 
   return (
     <div className="max-w-7xl mx-auto px-4 lg:px-8 py-8 flex flex-col gap-8 text-left">
       {/* Header Banner */}
-      <div className="glass-panel p-6 sm:p-8 rounded-3xl border border-slate-200 relative overflow-hidden bg-white shadow-sm">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-amber-400/10 rounded-full blur-3xl pointer-events-none" />
-
+      <div className="glass-panel p-6 sm:p-8 rounded-3xl relative overflow-hidden">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
           <div>
-            <div className="inline-flex items-center gap-2 bg-amber-50 text-amber-800 px-3.5 py-1 rounded-full border border-amber-500/20 text-xs font-extrabold mb-3">
-              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-              Generated with Gemini 3D AI Engine
+            <div className="inline-flex items-center gap-2 bg-[#202D26] text-[#D4B779] px-3.5 py-1 rounded-full border border-[#D4B779]/30 text-xs font-extrabold mb-3">
+              <Sparkles className="w-3.5 h-3.5 text-[#10B981]" />
+              Personalized 3D AI Travel Blueprint
             </div>
-            <h1 className="text-3xl sm:text-4xl font-black text-slate-900">{itinerary.trip_name}</h1>
-            <p className="text-sm text-slate-500 font-semibold mt-1">
+            <h1 className="font-display text-3xl sm:text-5xl font-bold text-[#F5F5F0]">
+              {itinerary.trip_name}
+            </h1>
+            <p className="text-sm text-[#A1A9A3] font-semibold mt-1">
               {itinerary.starting_location && (
-                <>From <strong className="text-slate-900">{itinerary.starting_location}</strong> → </>
+                <>
+                  From <strong className="text-[#F5F5F0]">{itinerary.starting_location}</strong> →{' '}
+                </>
               )}
-              Destination: <strong className="text-slate-900">{itinerary.destination}</strong> • {itinerary.num_days} Days
+              Destination: <strong className="text-[#34D399]">{itinerary.destination}</strong> •{' '}
+              {itinerary.num_days} Days
             </p>
           </div>
 
-          {/* Action Buttons */}
           <div className="flex flex-wrap items-center gap-3">
             {onBack && (
               <button
                 type="button"
                 onClick={onBack}
-                className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                className="flex items-center gap-2 bg-[#202D26] hover:bg-[#19251F] text-[#F5F5F0] border border-[#26362E] hover:border-[#D4B779] px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
               >
-                <ArrowLeft className="w-4 h-4" /> Back
+                <ArrowLeft className="w-4 h-4 text-[#D4B779]" /> Back
               </button>
             )}
             <a
               href={fullCircuitUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 bg-slate-900 hover:bg-amber-600 text-white font-extrabold px-5 py-2.5 rounded-xl text-xs transition-all shadow-md cursor-pointer"
+              className="flex items-center gap-2 bg-[#111815] hover:bg-[#202D26] text-[#F5F5F0] border border-[#26362E] hover:border-[#10B981] font-extrabold px-5 py-2.5 rounded-xl text-xs transition-all cursor-pointer"
             >
-              <Navigation className="w-4 h-4 text-amber-400" /> View Full Circuit on Google Maps
+              <Navigation className="w-4 h-4 text-[#D4B779]" /> Full Circuit Map
             </a>
 
             <button
               onClick={() => window.print()}
-              className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+              className="flex items-center gap-2 bg-[#202D26] hover:bg-[#19251F] text-[#F5F5F0] border border-[#26362E] px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
             >
-              <Printer className="w-4 h-4" /> Print Itinerary
+              <Printer className="w-4 h-4 text-[#A1A9A3]" /> Print
             </button>
+
             {onSaveTrip && (
               <button
                 onClick={onSaveTrip}
-                className="flex items-center gap-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black px-6 py-2.5 rounded-xl text-xs shadow-md shadow-amber-500/20 transition-all hover:scale-105 cursor-pointer"
+                className="flex items-center gap-2 bg-[#10B981] hover:bg-[#34D399] text-[#080B0A] font-black px-6 py-2.5 rounded-xl text-xs shadow-lg shadow-[#10B981]/20 transition-all hover:scale-[1.03] cursor-pointer"
               >
                 <Bookmark className="w-4 h-4 stroke-[2.5]" /> Save Trip
               </button>
@@ -146,37 +151,39 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
         </div>
 
         {/* Budget Progress Meter */}
-        <div className="mt-6 pt-6 border-t border-slate-100 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+        <div className="mt-6 pt-6 border-t border-[#26362E] grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           <div className="md:col-span-8 flex flex-col gap-2">
             <div className="flex justify-between items-center text-xs font-bold">
-              <span className="text-slate-700">Estimated Total Cost vs Budget Limit</span>
-              <span className="text-amber-700 font-black">
+              <span className="text-[#A1A9A3]">Estimated Total Cost vs Budget Limit</span>
+              <span className="text-[#34D399] font-black">
                 ₹{itinerary.total_estimated_cost.toLocaleString('en-IN')} / ₹
                 {(itinerary.total_budget || 15000).toLocaleString('en-IN')} ({budgetUsagePct}%)
               </span>
             </div>
-            <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden border border-slate-200 p-0.5">
+            <div className="w-full bg-[#111815] rounded-full h-3 overflow-hidden border border-[#26362E] p-0.5">
               <div
                 className={`h-full rounded-full transition-all duration-1000 ${
-                  budgetUsagePct > 90 ? 'bg-rose-500' : 'bg-gradient-to-r from-amber-500 to-emerald-500'
+                  budgetUsagePct > 90
+                    ? 'bg-rose-500'
+                    : 'bg-gradient-to-r from-[#047857] via-[#10B981] to-[#D4B779]'
                 }`}
                 style={{ width: `${budgetUsagePct}%` }}
               />
             </div>
           </div>
 
-          <div className="md:col-span-4 flex items-center justify-end gap-2">
+          <div className="md:col-span-4 flex items-center justify-end">
             <span
               className={`text-xs font-extrabold px-4 py-2 rounded-xl flex items-center gap-1.5 border ${
                 budgetUsagePct > 90
-                  ? 'bg-rose-50 text-rose-700 border-rose-200'
-                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  ? 'bg-rose-950/60 text-rose-300 border-rose-500/40'
+                  : 'bg-[#202D26] text-[#34D399] border-[#10B981]/40'
               }`}
             >
               {budgetUsagePct > 90 ? (
-                <AlertCircle className="w-4 h-4 text-rose-600" />
+                <AlertCircle className="w-4 h-4 text-rose-400" />
               ) : (
-                <CheckCircle className="w-4 h-4 text-emerald-600" />
+                <CheckCircle className="w-4 h-4 text-[#10B981]" />
               )}
               {itinerary.budget_status || 'Well Within Budget'}
             </span>
@@ -184,19 +191,19 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
         </div>
       </div>
 
-      {/* Interactive Leaflet Route Map */}
+      {/* Route & Waypoints Map */}
       <div>
         <div className="flex justify-between items-center mb-3">
-          <h3 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
-            <MapPin className="w-5 h-5 text-amber-600" /> 3D Route & Waypoints Map
+          <h3 className="font-display text-2xl font-bold text-[#F5F5F0] flex items-center gap-2">
+            <MapPin className="w-5 h-5 text-[#10B981]" /> Interactive Route &amp; Waypoints Map
           </h3>
           <a
             href={fullCircuitUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs font-extrabold text-amber-600 hover:text-amber-700 flex items-center gap-1"
+            className="text-xs font-extrabold text-[#D4B779] hover:text-[#34D399] flex items-center gap-1"
           >
-            Google Maps Circuit Directions <ExternalLink className="w-3.5 h-3.5" />
+            Google Maps Circuit <ExternalLink className="w-3.5 h-3.5" />
           </a>
         </div>
         <RouteMap
@@ -207,35 +214,33 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 
       {/* Day Wise Itinerary Timeline */}
       <div className="flex flex-col gap-6">
-        <h3 className="text-2xl font-black text-slate-900 flex items-center gap-2">
-          <Calendar className="w-6 h-6 text-amber-600" /> Day-by-Day Schedule
+        <h3 className="font-display text-3xl font-bold text-[#F5F5F0] flex items-center gap-2">
+          <Calendar className="w-6 h-6 text-[#D4B779]" /> Day-by-Day Travel Timeline
         </h3>
 
         {itinerary.days &&
           itinerary.days.map((dayPlan) => (
             <motion.div
               key={dayPlan.day}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
-              className="glass-panel p-6 rounded-3xl border border-slate-200 flex flex-col gap-4 bg-white shadow-sm"
+              className="glass-panel p-6 rounded-3xl flex flex-col gap-4"
             >
-              {/* Day Title Header */}
-              <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-                <span className="w-10 h-10 rounded-2xl bg-amber-500 text-white font-black text-base flex items-center justify-center shadow-md">
+              <div className="flex items-center gap-3 pb-3 border-b border-[#26362E]">
+                <span className="w-10 h-10 rounded-2xl bg-[#10B981] text-[#080B0A] font-black text-base flex items-center justify-center shadow-md">
                   D{dayPlan.day}
                 </span>
                 <div>
-                  <h4 className="text-lg font-extrabold text-slate-900">
+                  <h4 className="text-lg font-extrabold text-[#F5F5F0]">
                     Day {dayPlan.day}: {dayPlan.title}
                   </h4>
-                  <p className="text-xs text-slate-500 font-semibold">
-                    Sequential morning to evening itinerary
+                  <p className="text-xs text-[#A1A9A3] font-semibold">
+                    Curated morning to evening sequence
                   </p>
                 </div>
               </div>
 
-              {/* Slots Grid */}
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-4 pl-2 border-l-2 border-[#047857]/60">
                 {dayPlan.slots &&
                   dayPlan.slots.map((slot, sIdx) => {
                     const Icon =
@@ -244,12 +249,10 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                         : slot.time_of_day === 'Afternoon'
                         ? Sunset
                         : Moon;
-                    const slotColor =
-                      slot.time_of_day === 'Morning'
-                        ? 'text-amber-700 bg-amber-50 border-amber-200'
-                        : slot.time_of_day === 'Afternoon'
-                        ? 'text-orange-700 bg-orange-50 border-orange-200'
-                        : 'text-indigo-700 bg-indigo-50 border-indigo-200';
+
+                    const spotKey = slot.place_name.toLowerCase().trim();
+                    const showHotelsHere = !seenHotelSpots.has(spotKey);
+                    if (spotKey) seenHotelSpots.add(spotKey);
 
                     const slotMapUrl =
                       slot.latitude && slot.longitude
@@ -261,52 +264,53 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                     return (
                       <div
                         key={sIdx}
-                        className="bg-slate-50/80 p-4 rounded-2xl border border-slate-200/70 flex flex-col gap-2.5"
+                        className="bg-[#111815] p-4 rounded-2xl border border-[#26362E] flex flex-col gap-2.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span
-                              className={`px-3 py-1 rounded-full text-xs font-black flex items-center gap-1.5 border ${slotColor}`}
-                            >
+                            <span className="px-3 py-1 rounded-full text-xs font-black flex items-center gap-1.5 border bg-[#202D26] text-[#D4B779] border-[#D4B779]/30">
                               <Icon className="w-3.5 h-3.5" /> {slot.time_of_day}
                             </span>
-                            <h5 className="text-base font-bold text-slate-900">
+                            <h5 className="text-base font-bold text-[#F5F5F0]">
                               {slot.place_name}
                             </h5>
                           </div>
 
                           <div className="flex items-center gap-3 text-xs font-semibold">
-                            <span className="flex items-center gap-1 text-emerald-600 font-bold">
+                            <span className="flex items-center gap-1 text-[#10B981] font-bold">
                               <IndianRupee className="w-3.5 h-3.5" /> ₹{slot.estimated_cost}
                             </span>
-                            <span className="flex items-center gap-1 text-sky-600 font-bold">
+                            <span className="flex items-center gap-1 text-[#D4B779] font-bold">
                               <Clock className="w-3.5 h-3.5" /> {slot.duration} hrs
                             </span>
 
-                            {/* Direct Spot Google Maps Link */}
                             <a
                               href={slotMapUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="flex items-center gap-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1 rounded-xl text-xs font-bold transition-colors shadow-xs"
+                              className="flex items-center gap-1 bg-[#202D26] hover:bg-[#047857] text-[#F5F5F0] border border-[#26362E] px-3 py-1 rounded-xl text-xs font-bold transition-colors"
                             >
-                              <MapPin className="w-3 h-3 text-rose-500" />
-                              Google Maps <ExternalLink className="w-3 h-3 text-slate-400" />
+                              <MapPin className="w-3 h-3 text-[#10B981]" />
+                              Google Maps <ExternalLink className="w-3 h-3 text-[#A1A9A3]" />
                             </a>
                           </div>
                         </div>
 
-                        <p className="text-xs text-slate-600 font-medium leading-relaxed pl-1">
+                        <p className="text-xs text-[#A1A9A3] font-medium leading-relaxed pl-1">
                           {slot.activity}
                         </p>
 
-                        {FEATURES.ENABLE_HOTEL_RECOMMENDATIONS && slot.latitude && slot.longitude && (
-                          <HotelRecommendations
-                            spotName={slot.place_name}
-                            latitude={slot.latitude}
-                            longitude={slot.longitude}
-                          />
-                        )}
+                        {FEATURES.ENABLE_HOTEL_RECOMMENDATIONS &&
+                          showHotelsHere &&
+                          slot.latitude !== 0 &&
+                          slot.longitude !== 0 && (
+                            <HotelRecommendations
+                              spotName={slot.place_name}
+                              latitude={slot.latitude}
+                              longitude={slot.longitude}
+                              maxBudget={itinerary.total_budget}
+                            />
+                          )}
                       </div>
                     );
                   })}

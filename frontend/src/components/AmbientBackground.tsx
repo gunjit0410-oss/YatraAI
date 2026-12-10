@@ -3,106 +3,83 @@ import { motion } from 'framer-motion';
 
 export const AmbientBackground: React.FC = () => {
   return (
-    <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-      {/* 1. Subtle Architectural Dot Grid Pattern */}
+    <div className="fixed inset-0 overflow-hidden pointer-events-none z-0 bg-[#080B0A]">
+      {/* 1. Architectural Obsidian Dot Grid */}
       <div
-        className="absolute inset-0 opacity-40"
+        className="absolute inset-0 opacity-30"
         style={{
-          backgroundImage: `radial-gradient(#cbd5e1 1.2px, transparent 1.2px)`,
-          backgroundSize: '28px 28px',
+          backgroundImage: `radial-gradient(#26362E 1.2px, transparent 1.2px)`,
+          backgroundSize: '30px 30px',
         }}
       />
 
-      {/* 2. Soft Saffron Glowing Mesh Blob Top-Right */}
+      {/* 2. Deep Emerald Atmospheric Bloom */}
       <motion.div
         animate={{
-          x: [0, 50, -40, 0],
-          y: [0, -60, 40, 0],
-          scale: [1, 1.2, 0.9, 1],
+          x: [0, 35, -25, 0],
+          y: [0, -40, 25, 0],
+          scale: [1, 1.12, 0.92, 1],
         }}
-        transition={{
-          duration: 20,
-          repeat: Infinity,
-          ease: 'easeInOut',
-        }}
-        className="absolute -top-40 -right-40 w-[550px] h-[550px] rounded-full bg-gradient-to-br from-amber-300/35 via-orange-200/20 to-transparent blur-3xl"
+        transition={{ duration: 26, repeat: Infinity, ease: 'easeInOut' }}
+        className="absolute -top-40 -right-40 w-[560px] h-[560px] rounded-full bg-gradient-to-br from-[#047857]/25 via-[#10B981]/10 to-transparent blur-3xl"
       />
 
-      {/* 3. Emerald Glowing Mesh Blob Left-Middle */}
       <motion.div
         animate={{
-          x: [0, -60, 50, 0],
-          y: [0, 50, -50, 0],
-          scale: [1, 1.25, 0.85, 1],
+          x: [0, -40, 30, 0],
+          y: [0, 35, -35, 0],
+          scale: [1, 1.18, 0.9, 1],
         }}
-        transition={{
-          duration: 24,
-          repeat: Infinity,
-          ease: 'easeInOut',
-        }}
-        className="absolute top-1/3 -left-40 w-[500px] h-[500px] rounded-full bg-gradient-to-tr from-emerald-300/30 via-teal-100/20 to-transparent blur-3xl"
+        transition={{ duration: 30, repeat: Infinity, ease: 'easeInOut' }}
+        className="absolute top-1/3 -left-40 w-[520px] h-[520px] rounded-full bg-gradient-to-tr from-[#10B981]/15 via-[#047857]/10 to-transparent blur-3xl"
       />
 
-      {/* 4. Warm Gold Mesh Blob Middle-Right */}
-      <motion.div
-        animate={{
-          x: [0, 40, -50, 0],
-          y: [0, -40, 60, 0],
-          scale: [1, 0.9, 1.15, 1],
-        }}
-        transition={{
-          duration: 26,
-          repeat: Infinity,
-          ease: 'easeInOut',
-        }}
-        className="absolute top-2/3 -right-32 w-[480px] h-[480px] rounded-full bg-gradient-to-bl from-amber-200/30 via-yellow-100/15 to-transparent blur-3xl"
-      />
+      <div className="absolute bottom-0 right-1/4 w-[420px] h-[420px] rounded-full bg-gradient-to-tl from-[#D4B779]/8 via-[#047857]/10 to-transparent blur-3xl" />
 
-      {/* 5. Sky Blue Mesh Blob Bottom-Left */}
-      <motion.div
-        animate={{
-          x: [0, -30, 40, 0],
-          y: [0, -50, 30, 0],
-          scale: [1, 1.1, 0.95, 1],
-        }}
-        transition={{
-          duration: 22,
-          repeat: Infinity,
-          ease: 'easeInOut',
-        }}
-        className="absolute -bottom-32 -left-32 w-[520px] h-[520px] rounded-full bg-gradient-to-tr from-sky-300/25 via-indigo-100/15 to-transparent blur-3xl"
-      />
-
-      {/* 6. Rotating Sacred Geometry / Travel Compass SVG Motif (Top-Right) */}
-      <motion.div
-        animate={{ rotate: 360 }}
-        transition={{ duration: 120, repeat: Infinity, ease: 'linear' }}
-        className="absolute top-20 -right-24 w-96 h-96 opacity-[0.06] text-amber-900"
-      >
-        <svg viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeWidth="1">
-          <circle cx="100" cy="100" r="90" strokeDasharray="4 4" />
-          <circle cx="100" cy="100" r="70" />
-          <circle cx="100" cy="100" r="50" strokeDasharray="8 4" />
-          <polygon points="100,10 115,85 190,100 115,115 100,190 85,115 10,100 85,85" />
-          <circle cx="100" cy="100" r="20" />
+      {/* 3. Vintage Rotating Cinema Film-Reel Backdrop Layers (Blurred + Accessible Reduced Motion) */}
+      <div className="absolute -top-24 -right-24 w-[460px] h-[460px] sm:w-[620px] sm:h-[620px] opacity-[0.14] blur-[1.2px] text-[#10B981] film-reel-spin">
+        <svg viewBox="0 0 400 400" fill="none" className="w-full h-full">
+          <circle cx="200" cy="200" r="190" stroke="#047857" strokeWidth="2.5" strokeDasharray="10 8" />
+          <circle cx="200" cy="200" r="168" stroke="#10B981" strokeWidth="1.5" strokeOpacity="0.5" />
+          <circle cx="200" cy="200" r="154" stroke="#D4B779" strokeWidth="1" strokeDasharray="3 14" strokeOpacity="0.6" />
+          {/* Classic 5 Film Reel Aperture Cutouts */}
+          {[0, 72, 144, 216, 288].map((deg) => {
+            const rad = (deg * Math.PI) / 180;
+            const cx = 200 + Math.cos(rad) * 102;
+            const cy = 200 + Math.sin(rad) * 102;
+            return (
+              <circle
+                key={deg}
+                cx={cx}
+                cy={cy}
+                r="34"
+                stroke="#D4B779"
+                strokeWidth="1.6"
+                fill="#080B0A"
+                fillOpacity="0.45"
+              />
+            );
+          })}
+          {/* Sprocket Spokes */}
+          <circle cx="200" cy="200" r="38" stroke="#10B981" strokeWidth="2" />
+          <circle cx="200" cy="200" r="14" stroke="#D4B779" strokeWidth="2" />
         </svg>
-      </motion.div>
+      </div>
 
-      {/* 7. Rotating Sacred Geometry Mandala Motif (Bottom-Left) */}
-      <motion.div
-        animate={{ rotate: -360 }}
-        transition={{ duration: 140, repeat: Infinity, ease: 'linear' }}
-        className="absolute bottom-40 -left-28 w-[450px] h-[450px] opacity-[0.05] text-emerald-900"
-      >
-        <svg viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeWidth="1">
-          <circle cx="100" cy="100" r="95" strokeDasharray="3 3" />
-          <circle cx="100" cy="100" r="80" />
-          <path d="M100,5 A95,95 0 0,1 195,100 A95,95 0 0,1 100,195 A95,95 0 0,1 5,100 A95,95 0 0,1 100,5" />
-          <rect x="30" y="30" width="140" height="140" transform="rotate(45 100 100)" />
-          <rect x="40" y="40" width="120" height="120" />
-          <circle cx="100" cy="100" r="30" strokeDasharray="6 3" />
+      {/* Counter-rotating Secondary Reel Bottom-Left */}
+      <div className="absolute -bottom-36 -left-32 w-[400px] h-[400px] sm:w-[540px] sm:h-[540px] opacity-[0.11] blur-[1.5px] text-[#D4B779] film-reel-spin-reverse">
+        <svg viewBox="0 0 400 400" fill="none" className="w-full h-full">
+          <circle cx="200" cy="200" r="185" stroke="#D4B779" strokeWidth="2" strokeDasharray="8 10" />
+          <circle cx="200" cy="200" r="148" stroke="#047857" strokeWidth="1.5" />
+          {[0, 60, 120, 180, 240, 300].map((deg) => {
+            const rad = (deg * Math.PI) / 180;
+            const cx = 200 + Math.cos(rad) * 95;
+            const cy = 200 + Math.sin(rad) * 95;
+            return <circle key={deg} cx={cx} cy={cy} r="28" stroke="#10B981" strokeWidth="1.4" />;
+          })}
+          <circle cx="200" cy="200" r="32" stroke="#D4B779" strokeWidth="1.8" />
         </svg>
-      </motion.div>
+      </div>
     </div>
   );
 };

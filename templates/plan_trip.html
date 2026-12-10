@@ -27,7 +27,7 @@
 
             <!-- Planner Card Container -->
             <div class="planner-card shadow-lg border-0 mt-3">
-                <form id="yatra-planner-form" method="POST" action="{% url 'plan_trip' %}">
+                <form id="yatra-planner-form" method="POST" action="{% url 'plan_trip' %}" data-initial-step="{{ initial_step|default:'1' }}">
                     {% csrf_token %}
 
                     <!-- STEP 1: Destination -->

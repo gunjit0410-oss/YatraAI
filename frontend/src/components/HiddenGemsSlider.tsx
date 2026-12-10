@@ -22,39 +22,37 @@ export const HiddenGemsSlider: React.FC<HiddenGemsSliderProps> = ({
   favouriteIds = [],
   onToggleFavourite,
 }) => {
-  // Filter places where is_hidden_gem is true, or fallback to top quiet spots
   const hiddenGems = places.filter((p) => p.is_hidden_gem);
   const displayPlaces = hiddenGems.length > 0 ? hiddenGems : places.slice(5, 15);
 
   if (!displayPlaces || displayPlaces.length === 0) return null;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 lg:px-8 my-16 text-left relative">
+    <div className="max-w-7xl mx-auto px-4 lg:px-8 my-14 text-left relative">
       <div className="flex items-end justify-between mb-6">
         <div>
-          <div className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full border border-emerald-500/20 mb-2">
-            <Gem className="w-3.5 h-3.5 text-emerald-600 fill-emerald-600" /> Off-the-Beaten-Track
+          <div className="inline-flex items-center gap-1.5 bg-[#202D26] text-[#10B981] text-xs font-bold px-3 py-1 rounded-full border border-[#10B981]/30 mb-2">
+            <Gem className="w-3.5 h-3.5 text-[#D4B779]" /> Off-the-Beaten-Track
           </div>
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
+          <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#F5F5F0]">
             Hidden Gems of India
           </h2>
-          <p className="text-xs text-slate-500 font-semibold mt-1">
-            Unexplored paradises, serene valleys, and secret heritage spots away from crowds
+          <p className="text-xs text-[#A1A9A3] font-semibold mt-1">
+            Unexplored paradises, tranquil valleys, and lesser-known heritage sanctuaries
           </p>
         </div>
 
-        {/* Custom Navigation Arrows */}
         <div className="flex items-center gap-2">
           <button
             id="gems-prev"
-            className="w-10 h-10 rounded-full bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 hover:border-emerald-300 flex items-center justify-center shadow-md transition-all hover:scale-105 active:scale-95 cursor-pointer z-10"
+            className="w-10 h-10 rounded-full bg-[#19251F] hover:bg-[#202D26] text-[#F5F5F0] hover:text-[#34D399] border border-[#26362E] hover:border-[#10B981] flex items-center justify-center shadow-md transition-all cursor-pointer z-10"
             aria-label="Previous Hidden Gem"
           >
             <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
           </button>
           <button
             id="gems-next"
-            className="w-10 h-10 rounded-full bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 hover:border-emerald-300 flex items-center justify-center shadow-md transition-all hover:scale-105 active:scale-95 cursor-pointer z-10"
+            className="w-10 h-10 rounded-full bg-[#19251F] hover:bg-[#202D26] text-[#F5F5F0] hover:text-[#34D399] border border-[#26362E] hover:border-[#10B981] flex items-center justify-center shadow-md transition-all cursor-pointer z-10"
             aria-label="Next Hidden Gem"
           >
             <ChevronRight className="w-5 h-5 stroke-[2.5]" />
@@ -67,14 +65,8 @@ export const HiddenGemsSlider: React.FC<HiddenGemsSliderProps> = ({
         grabCursor={true}
         slidesPerView={1}
         spaceBetween={20}
-        navigation={{
-          prevEl: '#gems-prev',
-          nextEl: '#gems-next',
-        }}
-        autoplay={{
-          delay: 4500,
-          disableOnInteraction: false,
-        }}
+        navigation={{ prevEl: '#gems-prev', nextEl: '#gems-next' }}
+        autoplay={{ delay: 4600, disableOnInteraction: false }}
         pagination={{ clickable: true }}
         breakpoints={{
           640: { slidesPerView: 2, spaceBetween: 24 },

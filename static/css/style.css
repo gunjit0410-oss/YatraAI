@@ -1,23 +1,66 @@
 /* YatraAI Incredible India Visual Identity Stylesheet */
 
 :root {
-    --primary-red: #e63946;
-    --primary-amber: #ff6f00;
-    --primary-hover: #d62828;
-    --secondary-teal: #00695c;
-    --dark-navy: #0f172a;
-    --light-bg: #f8fafc;
-    --card-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
-    --hover-shadow: 0 20px 35px -5px rgba(15, 23, 42, 0.15);
+    --primary-red: #10B981;
+    --primary-amber: #10B981;
+    --primary-hover: #34D399;
+    --secondary-teal: #047857;
+    --dark-navy: #080B0A;
+    --light-bg: #080B0A;
+    --card-bg: #19251F;
+    --surface-bg: #202D26;
+    --gold-accent: #D4B779;
+    --text-primary: #F5F5F0;
+    --text-secondary: #A1A9A3;
+    --border-obsidian: #26362E;
+    --card-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.55);
+    --hover-shadow: 0 20px 38px -8px rgba(16, 185, 129, 0.18);
 }
 
 body {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #f1f5f9;
-    color: #334155;
+    background-color: #080B0A !important;
+    color: #F5F5F0 !important;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+}
+
+/* Global Obsidian & Emerald Overrides for Django Templates */
+.bg-white, .bg-light, .card {
+    background-color: #19251F !important;
+    color: #F5F5F0 !important;
+    border-color: #26362E !important;
+}
+.bg-dark {
+    background-color: #111815 !important;
+}
+.text-dark {
+    color: #F5F5F0 !important;
+}
+.text-muted, .text-secondary {
+    color: #A1A9A3 !important;
+}
+.text-warning {
+    color: #D4B779 !important;
+}
+.btn-warning, .bg-warning {
+    background-color: #10B981 !important;
+    border-color: #10B981 !important;
+    color: #080B0A !important;
+}
+.btn-warning:hover {
+    background-color: #34D399 !important;
+    border-color: #34D399 !important;
+}
+.form-control, .form-select {
+    background-color: #202D26 !important;
+    color: #F5F5F0 !important;
+    border-color: #26362E !important;
+}
+.form-control:focus, .form-select:focus {
+    border-color: #10B981 !important;
+    box-shadow: 0 0 0 0.2rem rgba(16, 185, 129, 0.25) !important;
 }
 
 /* Navbar */
@@ -25,6 +68,7 @@ body {
     font-weight: 800;
     font-size: 1.4rem;
     letter-spacing: -0.5px;
+    color: #F5F5F0 !important;
 }
 
 .navbar.sticky-top {
@@ -37,21 +81,21 @@ body {
 }
 
 .bg-travel-nav {
-    background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
-    box-shadow: 0 4px 20px rgba(249, 115, 22, 0.14);
-    border-bottom: 1px solid #fed7aa;
+    background: #111815 !important;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45);
+    border-bottom: 1px solid #26362E;
     backdrop-filter: blur(12px);
 }
 
 .bg-travel-nav .nav-link {
-    color: #1e293b !important;
+    color: #A1A9A3 !important;
     font-weight: 600;
     transition: color 0.2s ease;
 }
 
 .bg-travel-nav .nav-link:hover,
 .bg-travel-nav .nav-link.active {
-    color: #c2410c !important;
+    color: #34D399 !important;
 }
 
 /* Hero Section & Interactive Background Carousel */
@@ -403,6 +447,11 @@ body {
 
 .leaflet-container {
     font-family: 'Plus Jakarta Sans', sans-serif !important;
+    background: #080B0A !important;
+}
+
+.leaflet-tile-pane {
+    filter: invert(92%) hue-rotate(155deg) brightness(90%) contrast(92%) saturate(80%);
 }
 
 .footer-dark {

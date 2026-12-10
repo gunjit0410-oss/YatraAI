@@ -3,72 +3,149 @@
 @layer base {
   :root {
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-display: 'Cormorant Garamond', Georgia, serif;
+    --bg-obsidian: #080B0A;
+    --bg-navbar: #111815;
+    --bg-card: #19251F;
+    --bg-surface: #202D26;
+    --emerald-deep: #047857;
+    --emerald-primary: #10B981;
+    --emerald-hover: #34D399;
+    --gold-champagne: #D4B779;
+    --text-primary: #F5F5F0;
+    --text-secondary: #A1A9A3;
+    --border-obsidian: #26362E;
   }
-  
+
   body {
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #080B0A;
+    color: #F5F5F0;
     font-family: var(--font-sans);
     overflow-x: hidden;
   }
 }
 
-/* Production Light Theme Glassmorphism & Card Utilities */
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Obsidian & Emerald Glassmorphism Utilities */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(226, 232, 240, 0.8);
-  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.05);
+  background: rgba(25, 37, 31, 0.86);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid #26362E;
+  box-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.65);
 }
 
 .glass-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.04);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  background: #19251F;
+  border: 1px solid #26362E;
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.55);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .glass-card:hover {
-  border-color: #f59e0b;
-  box-shadow: 0 16px 32px -8px rgba(245, 158, 11, 0.15);
-  transform: translateY(-4px);
-}
-
-.text-gradient-amber {
-  background: linear-gradient(135deg, #d97706 0%, #b45309 50%, #ea580c 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  border-color: #10B981;
+  box-shadow: 0 16px 34px -10px rgba(16, 185, 129, 0.2);
 }
 
 .text-gradient-emerald {
-  background: linear-gradient(135deg, #059669 0%, #047857 50%, #0d9488 100%);
+  background: linear-gradient(135deg, #F5F5F0 0%, #34D399 48%, #10B981 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-.text-gradient-cyan {
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 50%, #1d4ed8 100%);
+.text-gradient-gold {
+  background: linear-gradient(135deg, #F5F5F0 0%, #D4B779 55%, #10B981 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-.glow-amber {
-  box-shadow: 0 0 35px -5px rgba(245, 158, 11, 0.2);
+.glow-emerald {
+  box-shadow: 0 0 36px -6px rgba(16, 185, 129, 0.28);
 }
 
-/* Light Scrollbar */
+/* Vintage Slow Film Reel Rotations */
+@keyframes filmReelRotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes filmReelRotateReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.film-reel-spin {
+  animation: filmReelRotate 85s linear infinite;
+  will-change: transform;
+}
+
+.film-reel-spin-reverse {
+  animation: filmReelRotateReverse 115s linear infinite;
+  will-change: transform;
+}
+
+@keyframes earthOrbit {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film-reel-spin,
+  .film-reel-spin-reverse {
+    animation: none !important;
+  }
+}
+
+/* Pure Keyless OpenStreetMap Obsidian Tile Filter (Keep markers & popups natural) */
+.obsidian-map .leaflet-tile-pane {
+  filter: invert(92%) hue-rotate(155deg) brightness(90%) contrast(92%) saturate(80%);
+}
+
+/* Swiper Obsidian overrides */
+.swiper-pagination-bullet {
+  background: #A1A9A3 !important;
+  opacity: 0.4 !important;
+}
+.swiper-pagination-bullet-active {
+  background: #10B981 !important;
+  opacity: 1 !important;
+}
+
+/* Dark Leaflet map popup styling */
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #19251F !important;
+  color: #F5F5F0 !important;
+  border: 1px solid #26362E !important;
+}
+
+/* Obsidian Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #080B0A;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #26362E;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #f59e0b;
+  background: #10B981;
 }

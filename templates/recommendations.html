@@ -11,8 +11,8 @@
                 {{ preferences.destination|title }} • {{ preferences.num_days }} Days • ₹{{ preferences.budget|floatformat:0 }} • {{ preferences.travel_type }} • {{ preferences.interests|join:" • " }}
             </p>
         </div>
-        <a href="{% url 'plan_trip' %}" class="btn btn-outline-light btn-sm rounded-pill mt-3 mt-md-0">
-            <i class="fas fa-sliders me-1"></i> Edit Preferences
+        <a href="{% url 'plan_trip' %}?step=5" class="btn btn-outline-light btn-sm rounded-pill mt-3 mt-md-0">
+            <i class="fas fa-arrow-left me-1"></i> Back to Interests
         </a>
     </div>
 </div>

@@ -1,14 +1,31 @@
+import hashlib
 import json
-import os
 import logging
+import os
 from django.conf import settings
+from django.core.cache import cache
 
 logger = logging.getLogger(__name__)
 
+# Reuse GenAI client instances per API key to avoid repeated TLS/client setup overhead
+_GENAI_CLIENTS = {}
+
+
+def _get_genai_client(api_key: str):
+    from google import genai
+    from google.genai import types
+
+    if api_key not in _GENAI_CLIENTS:
+        _GENAI_CLIENTS[api_key] = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(timeout=18000),
+        )
+    return _GENAI_CLIENTS[api_key]
+
+
 def generate_fallback_itinerary(preferences: dict, recommended_places: list) -> dict:
     """
-    Generates a realistic, deterministic day-wise itinerary when AI API key is missing or fails.
-    This guarantees 100% working SIH live demonstration!
+    Generates a deterministic day-wise itinerary when Gemini AI is unavailable or offline.
     """
     num_days = max(1, int(preferences.get('num_days', 3)))
     starting = preferences.get('starting_location', 'India').strip() or 'India'
@@ -28,28 +45,25 @@ def generate_fallback_itinerary(preferences: dict, recommended_places: list) -> 
         }
 
     place_index = 0
-
+    day_titles = [
+        "Arrival & Architectural Icons",
+        "Natural Wonders & Local Heritage",
+        "Cultural Trails & Regional Cuisine",
+        "Leisure Exploration & Viewpoints",
+        "Hidden Corners & Departure Circuit",
+    ]
 
     for day in range(1, num_days + 1):
-        # Pick 2-3 places per day from recommendations list (wrapping around if needed)
         morning_place = recommended_places[place_index % num_places]
         place_index += 1
-
         afternoon_place = recommended_places[place_index % num_places]
         place_index += 1
-
         evening_place = recommended_places[place_index % num_places]
         place_index += 1
 
-        day_titles = [
-            f"Day {day}: Cultural Overview & Architectural Wonders",
-            f"Day {day}: Scenic Nature & Local Traditions",
-            f"Day {day}: Heritage Walking Trails & Culinary Discoveries",
-            f"Day {day}: Leisure, Shopping & Sunset Viewpoints",
-            f"Day {day}: Hidden Gems & Local Experiences"
-        ]
-
-        title = day_titles[(day - 1) % len(day_titles)]
+        title = f"Day {day}: {day_titles[(day - 1) % len(day_titles)]}"
+        if day == 1 and starting and starting.lower() != dest.lower():
+            title = f"Day 1: Departure from {starting} & {dest} Highlights"
 
         days_list.append({
             "day_number": day,
@@ -60,10 +74,10 @@ def generate_fallback_itinerary(preferences: dict, recommended_places: list) -> 
                 "city": morning_place.city,
                 "lat": morning_place.latitude,
                 "lng": morning_place.longitude,
-                "activity": f"Morning guided walkthrough of {morning_place.name}. Enjoy photo spots and architectural heritage.",
+                "activity": f"Morning visit to {morning_place.name} ({morning_place.category}). Explore key viewpoints and heritage architecture.",
                 "duration": f"{morning_place.recommended_duration} Hours",
                 "estimated_cost": morning_place.estimated_cost,
-                "tip": f"Best visited during early morning hours ({morning_place.best_time})."
+                "tip": f"Recommended visiting window: {morning_place.best_time}."
             },
             "afternoon": {
                 "place_name": afternoon_place.name,
@@ -71,10 +85,10 @@ def generate_fallback_itinerary(preferences: dict, recommended_places: list) -> 
                 "city": afternoon_place.city,
                 "lat": afternoon_place.latitude,
                 "lng": afternoon_place.longitude,
-                "activity": f"Afternoon visit to {afternoon_place.name} followed by authentic local lunch nearby.",
+                "activity": f"Explore {afternoon_place.name} followed by regional cuisine near {afternoon_place.city}.",
                 "duration": f"{afternoon_place.recommended_duration} Hours",
                 "estimated_cost": afternoon_place.estimated_cost,
-                "tip": f"Sample authentic regional cuisine at local food stalls near {afternoon_place.city} market."
+                "tip": f"Carry water and allocate time for local markets around {afternoon_place.city}."
             },
             "evening": {
                 "place_name": evening_place.name,
@@ -82,10 +96,10 @@ def generate_fallback_itinerary(preferences: dict, recommended_places: list) -> 
                 "city": evening_place.city,
                 "lat": evening_place.latitude,
                 "lng": evening_place.longitude,
-                "activity": f"Evening relaxation and sunset view at {evening_place.name} with local handicraft shopping.",
+                "activity": f"Evening promenade and sunset views at {evening_place.name}.",
                 "duration": "2.5 Hours",
                 "estimated_cost": round(evening_place.estimated_cost * 0.5, 2),
-                "tip": "Capture beautiful golden hour sunset views."
+                "tip": "Arrive 45 minutes before dusk for golden-hour photography."
             }
         })
 
@@ -98,20 +112,54 @@ def generate_fallback_itinerary(preferences: dict, recommended_places: list) -> 
 
     return {
         "days": days_list,
-        "summary": f"Curated {num_days}-day itinerary departing from {starting} to {dest}, tailored for {preferences.get('travel_type', 'Friends')} traveling with a {pace.lower()} pace focusing on {interests}.",
+        "summary": f"Curated {num_days}-day itinerary departing from {starting} to {dest}, tailored for {preferences.get('travel_type', 'Friends')} with a {pace.lower()} pace focusing on {interests}.",
         "source": source_label
     }
 
 
+def _rehydrate_itinerary_places(parsed: dict, recommended_places: list) -> dict:
+    """
+    Injects verified DB coordinates, city names, and costs back into Gemini output
+    so the prompt doesn't waste tokens copying latitude/longitude arrays.
+    """
+    by_id = {getattr(p, 'id', None): p for p in recommended_places if getattr(p, 'id', None)}
+    by_name = {p.name.lower().strip(): p for p in recommended_places}
+
+    for day_obj in parsed.get('days', []):
+        for slot_key in ('morning', 'afternoon', 'evening'):
+            slot = day_obj.get(slot_key)
+            if not isinstance(slot, dict):
+                continue
+            matched = by_id.get(slot.get('place_id')) or by_name.get(str(slot.get('place_name', '')).lower().strip())
+            if not matched and slot.get('place_name'):
+                target_l = str(slot.get('place_name', '')).lower()
+                for cand_name, cand_obj in by_name.items():
+                    if target_l in cand_name or cand_name in target_l:
+                        matched = cand_obj
+                        break
+            if matched:
+                slot['place_id'] = getattr(matched, 'id', None)
+                slot['place_name'] = matched.name
+                slot['city'] = matched.city
+                slot['lat'] = matched.latitude
+                slot['lng'] = matched.longitude
+                if not slot.get('estimated_cost'):
+                    slot['estimated_cost'] = matched.estimated_cost
+    return parsed
+
+
 def generate_ai_itinerary(preferences: dict, recommended_places: list) -> dict:
     """
-    Generates a personalized day-wise itinerary using Gemini LLM API if enabled & key is present,
-    else seamlessly defaults to local deterministic generator.
+    Generates a personalized day-wise itinerary using Gemini LLM API with:
+    - Cached identical plan lookups
+    - Compact prompt payload + server-side coordinate re-hydration
+    - Zero-thinking budget on Flash models for low latency
+    - Automatic deterministic fallback on API error/timeout
     """
     if not recommended_places:
         return {
             "days": [],
-            "summary": f"No destinations are currently available for this location. Try another destination.",
+            "summary": "No destinations are currently available for this location. Try another destination.",
             "no_places": True,
             "source": "System Notification"
         }
@@ -120,6 +168,22 @@ def generate_ai_itinerary(preferences: dict, recommended_places: list) -> dict:
     if not flags.get('ENABLE_ADVANCED_AI_RECOMMENDATIONS', True):
         return generate_fallback_itinerary(preferences, recommended_places)
 
+    # Check itinerary response cache
+    place_sig = sorted(getattr(p, 'id', p.name) for p in recommended_places[:8])
+    cache_payload = {
+        "s": preferences.get("starting_location", ""),
+        "d": preferences.get("destination", ""),
+        "n": int(preferences.get("num_days", 3)),
+        "t": preferences.get("travel_type", "Friends"),
+        "p": preferences.get("travel_pace", "Balanced"),
+        "i": sorted(preferences.get("interests", [])),
+        "ids": place_sig,
+    }
+    cache_key = "itin_v2_" + hashlib.md5(json.dumps(cache_payload, sort_keys=True, default=str).encode("utf-8")).hexdigest()
+    cached_plan = cache.get(cache_key)
+    if cached_plan:
+        return cached_plan
+
     api_key = getattr(settings, 'GEMINI_API_KEY', '') or getattr(settings, 'AI_API_KEY', '') or os.getenv('GEMINI_API_KEY', '') or os.getenv('AI_API_KEY', '')
     model_name = getattr(settings, 'GEMINI_MODEL', 'gemini-3.6-flash') or os.getenv('GEMINI_MODEL', 'gemini-3.6-flash')
 
@@ -127,75 +191,58 @@ def generate_ai_itinerary(preferences: dict, recommended_places: list) -> dict:
         logger.info("AI API key missing or default. Utilizing local fallback itinerary engine.")
         return generate_fallback_itinerary(preferences, recommended_places)
 
-
     try:
-        # Import Google GenAI SDK
-        from google import genai
         from google.genai import types
 
-        client = genai.Client(api_key=api_key)
+        client = _get_genai_client(api_key)
 
-        places_info = []
-        for p in recommended_places[:8]:
-            places_info.append({
+        # Compact schema: server re-hydrates lat/lng/city after generation
+        places_compact = [
+            {
                 "id": getattr(p, 'id', None),
                 "name": p.name,
                 "city": p.city,
-                "state": p.state,
-                "category": p.category,
+                "cat": p.category,
                 "cost": p.estimated_cost,
-                "duration_hours": p.recommended_duration,
-                "lat": p.latitude,
-                "lng": p.longitude,
-                "description": p.short_description
-            })
+                "hrs": p.recommended_duration,
+            }
+            for p in recommended_places[:8]
+        ]
 
-        prompt = f"""
-You are YatraAI, an expert travel planner for Indian Tourism.
-Generate a realistic {preferences.get('num_days', 3)}-day itinerary for a travel group of '{preferences.get('travel_type', 'Friends')}' starting their journey from '{preferences.get('starting_location', 'India')}' and visiting '{preferences.get('destination', 'India')}' with total budget of ₹{preferences.get('budget', 15000)}.
-Interests: {', '.join(preferences.get('interests', []))}.
-Pace: {preferences.get('travel_pace', 'Balanced')}.
-If starting state and destination state are the same, organize it as a local intra-state circuit starting from {preferences.get('starting_location', 'India')}. Otherwise mention departure from {preferences.get('starting_location', 'India')} on Day 1.
-
-Use ONLY these verified database places as your primary destinations:
-{json.dumps(places_info, indent=2)}
-
-Output strictly valid JSON with NO markdown code blocks or additional text around it. Follow this schema:
-{{
-  "days": [
-    {{
-      "day_number": 1,
-      "title": "Day Title",
-      "morning": {{
-        "place_name": "Exact Name",
-        "place_id": 1,
-        "city": "City Name",
-        "lat": 26.9,
-        "lng": 75.8,
-        "activity": "Detailed activity description",
-        "duration": "3 Hours",
-        "estimated_cost": 500,
-        "tip": "Useful travel tip"
-      }},
-      "afternoon": {{ ... }},
-      "evening": {{ ... }}
-    }}
-  ],
-  "summary": "Concise overview of the personalized journey"
-}}
-"""
-
-        response = client.models.generate_content(
-            model=model_name,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                temperature=0.3
-            )
+        start_loc = preferences.get('starting_location', 'India')
+        dest_loc = preferences.get('destination', 'India')
+        num_days = max(1, int(preferences.get('num_days', 3)))
+        circuit_note = (
+            f"Intra-state circuit starting from {start_loc}."
+            if start_loc.lower() == dest_loc.lower()
+            else f"Begin Day 1 departing from {start_loc} to {dest_loc}."
         )
 
+        prompt = (
+            f"Create a {num_days}-day Indian travel JSON itinerary ({preferences.get('travel_type', 'Friends')}, "
+            f"pace={preferences.get('travel_pace', 'Balanced')}, budget=₹{preferences.get('budget', 15000)}, "
+            f"interests={', '.join(preferences.get('interests', []))}). {circuit_note}\n"
+            f"Use ONLY these verified places (return exact id and place_name): {json.dumps(places_compact, separators=(',', ':'))}\n"
+            f'Return strict JSON: {{"days":[{{"day_number":1,"title":"...","morning":{{"place_id":1,"place_name":"...","activity":"Concise 1-2 sentences","duration":"3 Hours","estimated_cost":300,"tip":"Short tip"}},"afternoon":{{...}},"evening":{{...}}}}],"summary":"1-2 sentences"}}'
+        )
+
+        config_kwargs = {
+            "response_mime_type": "application/json",
+            "temperature": 0.25,
+            "max_output_tokens": 2048,
+        }
+        try:
+            config = types.GenerateContentConfig(
+                **config_kwargs,
+                thinking_config=types.ThinkingConfig(thinking_budget=0),
+            )
+            response = client.models.generate_content(model=model_name, contents=prompt, config=config)
+        except Exception:
+            # Fallback if installed model/SDK variant rejects thinking_budget=0
+            config = types.GenerateContentConfig(**config_kwargs)
+            response = client.models.generate_content(model=model_name, contents=prompt, config=config)
+
         raw_text = response.text.strip()
-        # Clean any accidental markdown quotes
         if raw_text.startswith("```json"):
             raw_text = raw_text[7:]
         if raw_text.startswith("```"):
@@ -204,7 +251,9 @@ Output strictly valid JSON with NO markdown code blocks or additional text aroun
             raw_text = raw_text[:-3]
 
         parsed = json.loads(raw_text.strip())
+        parsed = _rehydrate_itinerary_places(parsed, recommended_places)
         parsed['source'] = 'Gemini AI'
+        cache.set(cache_key, parsed, 3600 * 6)
         return parsed
 
     except Exception as e:

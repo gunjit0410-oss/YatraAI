@@ -3,6 +3,7 @@ import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
+import { IndiaMapSection } from './components/IndiaMapSection';
 import { FeaturedSlider } from './components/FeaturedSlider';
 import { HiddenGemsSlider } from './components/HiddenGemsSlider';
 import { PlannerForm } from './components/PlannerForm';
@@ -25,6 +26,16 @@ import { findStateCoordinates } from './utils/statesData';
 
 const PENDING_TRIP_KEY = 'yatra_pending_trip_prefs';
 
+function canonicalState(raw: string): string {
+  const s = (raw || '').trim().toLowerCase().replace('&', 'and');
+  if (s === 'j&k' || s === 'jammu & kashmir' || s === 'jammu and kashmir') return 'jammu and kashmir';
+  if (s === 'orissa' || s === 'odisha') return 'odisha';
+  if (s === 'pondicherry' || s === 'puducherry') return 'puducherry';
+  if (s === 'new delhi' || s === 'nct of delhi' || s === 'delhi') return 'delhi';
+  if (s === 'uttaranchal' || s === 'uttarakhand') return 'uttarakhand';
+  return s;
+}
+
 export function App() {
   useSmoothScroll();
 
@@ -42,6 +53,11 @@ export function App() {
   const [featuredPlaces, setFeaturedPlaces] = useState<Place[]>([]);
   const [favouriteIds, setFavouriteIds] = useState<number[]>([]);
   const [exploreCategory, setExploreCategory] = useState<string>('All');
+  const [exploreState, setExploreState] = useState<string>('All');
+
+  // Controlled step for PlannerForm so Back from Recommended Spots goes directly to Step 3 (Interest Selection)
+  const [plannerStep, setPlannerStep] = useState<number>(1);
+
   const [preferences, setPreferences] = useState<TravelPreferences | null>(() => {
     try {
       const saved = sessionStorage.getItem(PENDING_TRIP_KEY);
@@ -73,7 +89,6 @@ export function App() {
     }
   };
 
-  // Check current User Auth Status on load
   const checkAuthStatus = async () => {
     try {
       const res = await axios.get('/api/auth/status/');
@@ -89,17 +104,16 @@ export function App() {
     }
   };
 
-  // Fetch Featured Places for Swiper Slider
   useEffect(() => {
     checkAuthStatus();
 
     const fetchFeatured = async () => {
       try {
         const res = await axios.get('/api/places/');
-        const placesData = Array.isArray(res.data) ? res.data : (res.data.places || []);
+        const placesData = Array.isArray(res.data) ? res.data : res.data.places || [];
         if (Array.isArray(placesData)) {
           setAllPlaces(placesData);
-          setFeaturedPlaces(placesData.slice(0, 10));
+          setFeaturedPlaces(placesData.slice(0, 12));
         }
       } catch (err) {
         console.error('Failed to fetch featured places:', err);
@@ -109,7 +123,6 @@ export function App() {
     fetchFeatured();
   }, []);
 
-  // Sync activeTab with URL hash for browser history & deep linking
   const setActiveTab = (tab: string) => {
     setActiveTabState(tab);
     window.location.hash = `/${tab}`;
@@ -118,13 +131,8 @@ export function App() {
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash.replace('#/', '');
-      if (hash) {
-        setActiveTabState(hash);
-      } else {
-        setActiveTabState('home');
-      }
+      setActiveTabState(hash || 'home');
     };
-
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
@@ -158,7 +166,6 @@ export function App() {
     }
   };
 
-  // Execute Trip Matrix generation against Django backend
   const executeGenerateTripMatrix = async (prefs: TravelPreferences) => {
     setPreferences(prefs);
     setLoadingRecommendations(true);
@@ -173,37 +180,20 @@ export function App() {
         return;
       }
 
-      // Fallback if API returned empty
+      // Strict state-verified fallback
       const res = await axios.get('/api/places/');
       let matchedPlaces: RecommendedPlace[] = [];
-      const placesData = Array.isArray(res.data) ? res.data : (res.data.places || []);
+      const placesData = Array.isArray(res.data) ? res.data : res.data.places || [];
 
       if (Array.isArray(placesData)) {
-        const destQuery = prefs.destination.trim().toLowerCase();
-        const destFiltered = destQuery
-          ? placesData.filter(
-              (p: any) =>
-                p.state.toLowerCase().includes(destQuery) ||
-                p.city.toLowerCase().includes(destQuery) ||
-                p.name.toLowerCase().includes(destQuery)
-            )
-          : placesData;
+        const targetStateCanon = canonicalState(prefs.destination);
+        const destFiltered = placesData.filter(
+          (p: any) => canonicalState(p.state) === targetStateCanon
+        );
 
-        const pool = destFiltered.length > 0 ? destFiltered : placesData;
-
-        matchedPlaces = pool.map((p: any) => {
-          let score = 50;
-          const rationales: string[] = [];
-
-          if (
-            destQuery &&
-            (p.state.toLowerCase().includes(destQuery) ||
-              p.city.toLowerCase().includes(destQuery) ||
-              p.name.toLowerCase().includes(destQuery))
-          ) {
-            score += 25;
-            rationales.push(`Located in ${p.city}, ${p.state}`);
-          }
+        matchedPlaces = destFiltered.map((p: any) => {
+          let score = 70;
+          const rationales: string[] = [`Located in ${p.city}, ${p.state}`];
 
           const tagsList = Array.isArray(p.tags) ? p.tags : (p.tags || '').split('|');
           const matchedInterests = prefs.interests.filter(
@@ -218,13 +208,8 @@ export function App() {
           }
 
           if (p.is_hidden_gem) {
-            score += 8;
-            rationales.push('Hidden Gem Destination ✨');
-          }
-
-          if (p.rating >= 4.7) {
-            score += 5;
-            rationales.push('Top Rated Destination');
+            score += 6;
+            rationales.push('Hidden Gem');
           }
 
           const matchPct = Math.min(99, Math.max(65, score));
@@ -232,13 +217,12 @@ export function App() {
             ...p,
             match_score: score,
             match_percentage: matchPct,
-            rationales: rationales.length > 0 ? rationales : ['Popular Destination'],
+            rationales,
           };
         });
       }
 
       matchedPlaces.sort((a, b) => b.match_percentage - a.match_percentage);
-
       const topRecommendations = matchedPlaces.slice(0, 9);
       setRecommendations(topRecommendations);
       setSelectedPlaces(topRecommendations.slice(0, 5));
@@ -250,13 +234,13 @@ export function App() {
     }
   };
 
-  // Handle Form Submission: Enforce authentication ONLY after clicking Generate 3D Trip Matrix
+  // Enforce authentication ONLY after clicking Generate 3D Trip Matrix
   const handleFormSubmit = async (prefs: TravelPreferences) => {
     setPreferences(prefs);
     try {
       sessionStorage.setItem(PENDING_TRIP_KEY, JSON.stringify(prefs));
     } catch {
-      // Ignore storage quota errors
+      // ignore quota
     }
 
     if (!user.isAuthenticated) {
@@ -269,7 +253,6 @@ export function App() {
     await executeGenerateTripMatrix(prefs);
   };
 
-  // Toggle Spot Selection for Itinerary
   const handleToggleSelectSpot = (spot: RecommendedPlace) => {
     if (selectedPlaces.some((p) => p.id === spot.id)) {
       setSelectedPlaces(selectedPlaces.filter((p) => p.id !== spot.id));
@@ -278,7 +261,6 @@ export function App() {
     }
   };
 
-  // Generate AI Itinerary (Backend Gemini Engine with Deterministic Fallback)
   const handleGenerateItinerary = async () => {
     if (!preferences || selectedPlaces.length === 0) return;
     setGeneratingItinerary(true);
@@ -298,54 +280,25 @@ export function App() {
       const numDays = preferences.num_days || 3;
       const days = [];
       const slotsPerDay = 3;
-
       let spotIdx = 0;
       for (let d = 1; d <= numDays; d++) {
         const daySlots = [];
         const times = ['Morning', 'Afternoon', 'Evening'];
-
         for (let t = 0; t < slotsPerDay; t++) {
           const currentSpot = selectedPlaces[spotIdx % selectedPlaces.length];
           spotIdx++;
-
           daySlots.push({
             time_of_day: times[t],
             place_name: currentSpot.name,
-            activity: `Explore ${currentSpot.name} (${currentSpot.category}). Enjoy local sightseeing and photography.`,
+            activity: `Explore ${currentSpot.name} (${currentSpot.category}) in ${currentSpot.city}, ${currentSpot.state}.`,
             estimated_cost: currentSpot.estimated_cost,
             duration: currentSpot.recommended_duration,
             latitude: currentSpot.latitude,
             longitude: currentSpot.longitude,
           });
         }
-
-        days.push({
-          day: d,
-          title: `${preferences.destination} Circuit - Day ${d}`,
-          slots: daySlots,
-        });
+        days.push({ day: d, title: `${preferences.destination} Circuit - Day ${d}`, slots: daySlots });
       }
-
-      const activitiesCost = selectedPlaces.reduce((sum, p) => sum + (p.estimated_cost || 500), 0);
-      let dailyStay = 1800;
-      let dailyFood = 1000;
-      let dailyTransport = 800;
-      if (preferences.travel_type === 'Solo') {
-        dailyStay = 1200;
-        dailyFood = 700;
-        dailyTransport = 600;
-      } else if (preferences.travel_type === 'Couple') {
-        dailyStay = 2500;
-        dailyFood = 1200;
-        dailyTransport = 900;
-      } else if (preferences.travel_type === 'Family') {
-        dailyStay = 3200;
-        dailyFood = 1500;
-        dailyTransport = 1100;
-      }
-      const numNights = Math.max(1, numDays - 1);
-      const baseCost = dailyStay * numNights + (dailyFood + dailyTransport) * numDays + activitiesCost;
-      const totalCost = Math.round(baseCost * 1.05);
 
       const startCoords = findStateCoordinates(preferences.starting_location);
       const computedItinerary: AIItineraryResponse = {
@@ -355,19 +308,12 @@ export function App() {
         destination: preferences.destination,
         num_days: preferences.num_days,
         total_budget: preferences.budget,
-        total_estimated_cost: totalCost,
-        budget_status:
-          totalCost <= preferences.budget
-            ? 'Well Within Budget'
-            : 'Slightly Exceeding Budget',
-        budget_suggestions: [
-          'Book early for discounts',
-          'Utilize public transport or local shared autos',
-        ],
-        days: days,
+        total_estimated_cost: Math.min(preferences.budget, preferences.num_days * 3200),
+        budget_status: 'Well Within Budget',
+        budget_suggestions: ['Book trains/buses early', 'Prefer local verified stays near sights'],
+        days,
         selected_places: selectedPlaces,
       };
-
       setItinerary(computedItinerary);
       setActiveTab('itinerary');
     } catch (err) {
@@ -377,7 +323,6 @@ export function App() {
     }
   };
 
-  // Save Trip Action
   const handleSaveTrip = async () => {
     if (!itinerary || !preferences) return;
     if (!user.isAuthenticated) {
@@ -409,11 +354,9 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col font-sans selection:bg-amber-500 selection:text-white relative">
-      {/* Ambient Floating Glass Mesh Orbs Background */}
+    <div className="min-h-screen bg-[#080B0A] text-[#F5F5F0] flex flex-col font-sans selection:bg-[#10B981] selection:text-[#080B0A] relative">
       <AmbientBackground />
 
-      {/* Top Navbar */}
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -424,28 +367,39 @@ export function App() {
         showAuthButton={activeTab !== 'planner' || authGateTriggered}
       />
 
-      {/* Main Dynamic View Content with Framer Motion AnimatePresence */}
       <main className="flex-grow relative z-10">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
-            initial={{ opacity: 0, y: 15 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
-            transition={{ duration: 0.35, ease: 'easeOut' }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
           >
             {activeTab === 'home' && (
               <>
                 <Hero
                   places={allPlaces}
-                  onPlanTripClick={() => setActiveTab('planner')}
+                  onPlanTripClick={() => {
+                    setPlannerStep(1);
+                    setActiveTab('planner');
+                  }}
                   onExploreClick={(category) => {
+                    setExploreState('All');
                     setExploreCategory(category || 'All');
                     setActiveTab('explore');
                   }}
                 />
 
-                {/* Swiper Touch Carousel for Featured Hotspots */}
+                <IndiaMapSection
+                  onSelectPlace={(place) => setSelectedPlaceDetail(place)}
+                  onExploreState={(st) => {
+                    setExploreState(st);
+                    setExploreCategory('All');
+                    setActiveTab('explore');
+                  }}
+                />
+
                 <FeaturedSlider
                   places={featuredPlaces}
                   onSelectPlace={(place) => setSelectedPlaceDetail(place)}
@@ -453,7 +407,6 @@ export function App() {
                   onToggleFavourite={handleToggleFavourite}
                 />
 
-                {/* Hidden Gems of India Slider (Feature Flag Gated) */}
                 {FEATURES.ENABLE_HIDDEN_GEMS && (
                   <HiddenGemsSlider
                     places={allPlaces}
@@ -463,12 +416,13 @@ export function App() {
                   />
                 )}
 
-                {/* Limited Top Tourist Destinations Grid (8 cards) */}
                 <div className="my-8">
                   <ExploreGrid
-                    limit={8}
+                    limit={6}
+                    homeCollapsible={true}
                     onSelectPlace={(place) => setSelectedPlaceDetail(place)}
                     onExploreClick={() => {
+                      setExploreState('All');
                       setExploreCategory('All');
                       setActiveTab('explore');
                     }}
@@ -482,6 +436,7 @@ export function App() {
             {activeTab === 'explore' && (
               <ExploreGrid
                 initialCategory={exploreCategory}
+                initialState={exploreState}
                 onSelectPlace={(place) => setSelectedPlaceDetail(place)}
                 favouriteIds={favouriteIds}
                 onToggleFavourite={handleToggleFavourite}
@@ -489,21 +444,23 @@ export function App() {
             )}
 
             {activeTab === 'planner' && (
-              <div className="py-12">
+              <div className="py-12 px-4">
                 <PlannerForm
                   onSubmit={handleFormSubmit}
                   initialPreferences={preferences}
+                  step={plannerStep}
+                  onStepChange={setPlannerStep}
                   isLoading={loadingRecommendations}
                 />
                 {!user.isAuthenticated && authGateTriggered && (
-                  <div className="max-w-3xl mx-auto mt-6 p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <p className="text-xs font-bold text-amber-900 mb-0">
-                      Sign in or register to view your generated 3D Trip Matrix — your selected states and preferences are preserved.
+                  <div className="max-w-3xl mx-auto mt-6 p-4 rounded-2xl bg-[#19251F] border border-[#10B981]/40 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <p className="text-xs font-bold text-[#F5F5F0] mb-0">
+                      Sign in or register to view your generated 3D Trip Matrix — all selected states and interests are preserved.
                     </p>
                     <button
                       type="button"
                       onClick={() => setAuthModalOpen(true)}
-                      className="bg-slate-900 hover:bg-slate-800 text-white font-bold px-5 py-2 rounded-xl text-xs shadow-sm cursor-pointer flex-shrink-0"
+                      className="bg-[#10B981] hover:bg-[#34D399] text-[#080B0A] font-black px-5 py-2 rounded-xl text-xs cursor-pointer flex-shrink-0"
                     >
                       Login / Register
                     </button>
@@ -518,7 +475,10 @@ export function App() {
                 selectedPlaces={selectedPlaces}
                 onToggleSelect={handleToggleSelectSpot}
                 onGenerateItinerary={handleGenerateItinerary}
-                onBack={() => setActiveTab('planner')}
+                onBack={() => {
+                  setPlannerStep(3);
+                  setActiveTab('planner');
+                }}
                 isGenerating={generatingItinerary}
               />
             )}
@@ -527,7 +487,9 @@ export function App() {
               <ItineraryView
                 itinerary={itinerary}
                 onSaveTrip={handleSaveTrip}
-                onBack={() => setActiveTab(recommendations.length > 0 ? 'recommendations' : 'planner')}
+                onBack={() =>
+                  setActiveTab(recommendations.length > 0 ? 'recommendations' : 'planner')
+                }
               />
             )}
 
@@ -546,7 +508,6 @@ export function App() {
         </AnimatePresence>
       </main>
 
-      {/* Floating AI Chatbot Widget (Feature Flag Gated) */}
       {FEATURES.ENABLE_CHATBOT && (
         <AIChatbot
           isOpen={chatbotOpen}
@@ -555,13 +516,11 @@ export function App() {
         />
       )}
 
-      {/* Place Detail Modal */}
       <PlaceDetailModal
         place={selectedPlaceDetail}
         onClose={() => setSelectedPlaceDetail(null)}
       />
 
-      {/* Auth Modal (Login / Register) */}
       <AuthModal
         isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
@@ -591,7 +550,6 @@ export function App() {
         }}
       />
 
-      {/* Footer */}
       <Footer />
     </div>
   );

@@ -2,6 +2,7 @@ import hashlib
 import logging
 import os
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import requests
 from django.conf import settings
 from django.core.cache import cache
@@ -55,6 +56,182 @@ INDIAN_STATES_AND_UTS = [
 
 STATE_LOOKUP = {item["name"].lower(): item for item in INDIAN_STATES_AND_UTS}
 
+# Geographic bounding boxes (min_lat, max_lat, min_lng, max_lng) for all 28 States & 8 UTs
+STATE_BOUNDING_BOXES = {
+    "andhra pradesh": (12.6, 19.2, 76.7, 84.8),
+    "arunachal pradesh": (26.6, 29.5, 91.5, 97.4),
+    "assam": (24.1, 28.0, 89.6, 96.0),
+    "bihar": (24.3, 27.6, 83.3, 88.3),
+    "chhattisgarh": (17.75, 24.15, 80.2, 84.4),
+    "goa": (14.85, 15.85, 73.65, 74.35),
+    "gujarat": (20.1, 24.75, 68.1, 74.5),
+    "haryana": (27.6, 30.95, 74.4, 77.6),
+    "himachal pradesh": (30.3, 33.25, 75.55, 79.1),
+    "jharkhand": (21.95, 25.35, 83.3, 87.95),
+    "karnataka": (11.55, 18.5, 74.05, 78.6),
+    "kerala": (8.15, 12.85, 74.85, 77.45),
+    "madhya pradesh": (21.05, 26.9, 74.0, 82.85),
+    "maharashtra": (15.6, 22.05, 72.6, 80.95),
+    "manipur": (23.8, 25.7, 93.0, 94.8),
+    "meghalaya": (25.0, 26.15, 89.8, 92.85),
+    "mizoram": (21.9, 24.55, 92.2, 93.45),
+    "nagaland": (25.2, 27.05, 93.3, 95.3),
+    "odisha": (17.78, 22.6, 81.35, 87.55),
+    "punjab": (29.5, 32.55, 73.85, 76.95),
+    "rajasthan": (23.0, 30.2, 69.45, 78.3),
+    "sikkim": (27.05, 28.15, 88.0, 88.95),
+    "tamil nadu": (8.05, 13.6, 76.2, 80.35),
+    "telangana": (15.8, 19.95, 77.2, 81.35),
+    "tripura": (22.9, 24.55, 91.1, 92.35),
+    "uttar pradesh": (23.85, 30.45, 77.05, 84.65),
+    "uttarakhand": (28.7, 31.48, 77.55, 81.05),
+    "west bengal": (21.5, 27.25, 85.8, 89.9),
+    "andaman and nicobar islands": (6.7, 13.7, 92.15, 94.0),
+    "chandigarh": (30.65, 30.82, 76.7, 76.88),
+    "dadra and nagar haveli and daman and diu": (20.0, 20.85, 70.8, 73.25),
+    "delhi": (28.4, 28.9, 76.8, 77.38),
+    "jammu and kashmir": (32.25, 35.2, 73.7, 76.9),
+    "ladakh": (32.5, 36.1, 75.7, 79.9),
+    "lakshadweep": (8.2, 11.7, 72.0, 73.8),
+    "puducherry": (10.8, 16.8, 79.65, 82.3),
+}
+
+NON_PLACE_EXACT_NAMES = {
+    "india",
+    "republic of india",
+    *{item["name"].lower() for item in INDIAN_STATES_AND_UTS},
+    "jammu & kashmir",
+    "andaman & nicobar islands",
+    "daman and diu",
+    "dadra and nagar haveli",
+    "orissa",
+    "uttaranchal",
+    "pondicherry",
+}
+
+def build_exact_state_q(state_name: str) -> Q:
+    """Builds a strict Django Q filter matching only the canonical Indian state/UT and its official aliases."""
+    norm = normalize_state_name(state_name)
+    if not norm:
+        return Q(pk__in=[])
+    q = Q(state__iexact=norm)
+    lower = norm.lower()
+    if " and " in lower:
+        q |= Q(state__iexact=norm.replace(" and ", " & "))
+    if lower == "jammu and kashmir":
+        q |= Q(state__iexact="Jammu & Kashmir")
+    elif lower == "odisha":
+        q |= Q(state__iexact="Orissa")
+    elif lower == "puducherry":
+        q |= Q(state__iexact="Pondicherry")
+    elif lower == "uttarakhand":
+        q |= Q(state__iexact="Uttaranchal")
+    return q
+
+def _reverse_geocode_state(lat: float, lng: float) -> str:
+    """Cached OpenStreetMap Nominatim reverse lookup to verify exact state for boundary coordinates."""
+    cache_key = f"rev_state_{round(lat, 2)}_{round(lng, 2)}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+    try:
+        r = requests.get(
+            "https://nominatim.openstreetmap.org/reverse",
+            params={"lat": lat, "lon": lng, "format": "jsonv2", "zoom": 5, "addressdetails": 1},
+            headers={"User-Agent": "YatraAI-TourismPlatform/1.0 (https://yatra-ai-ten.vercel.app)"},
+            timeout=5,
+        )
+        if r.status_code == 200:
+            addr = r.json().get("address", {})
+            if addr.get("country_code", "").lower() != "in":
+                cache.set(cache_key, "__FOREIGN__", 86400 * 7)
+                return "__FOREIGN__"
+            raw_st = addr.get("state") or addr.get("state_district") or ""
+            norm = normalize_state_name(raw_st)
+            cache.set(cache_key, norm, 86400 * 7)
+            return norm
+    except Exception:
+        pass
+    return ""
+
+def _is_valid_place_candidate(
+    name: str,
+    target_state: str,
+    lat: float,
+    lng: float,
+    raw_state: str = "",
+    extract: str = "",
+    reverse_verify: bool = False,
+) -> bool:
+    """
+    Strictly validates that a candidate place:
+    1) Is a real landmark/attraction name (not a state, country, or Wikipedia list page),
+    2) Falls inside target_state's geographic bounding box,
+    3) Does not carry conflicting state metadata or conflicting extract location.
+    """
+    clean_name = (name or "").strip()
+    nl = clean_name.lower()
+    if len(clean_name) < 3:
+        return False
+    if nl in NON_PLACE_EXACT_NAMES:
+        return False
+    if nl.startswith(("list of ", "tourism in ", "protected areas", "history of ", "geography of ", "culture of ", "districts of ")):
+        return False
+
+    norm_target = normalize_state_name(target_state)
+    target_l = norm_target.lower()
+
+    # Check bounding box for target state
+    bbox = STATE_BOUNDING_BOXES.get(target_l)
+    if bbox:
+        min_lat, max_lat, min_lng, max_lng = bbox
+        if not (min_lat <= float(lat) <= max_lat and min_lng <= float(lng) <= max_lng):
+            return False
+
+    # Check explicit state metadata if supplied by Geoapify/Overpass/Google
+    if raw_state:
+        norm_raw = normalize_state_name(raw_state)
+        if norm_raw and norm_raw.lower() != target_l:
+            return False
+
+    # Check Wikipedia extract if supplied: reject if located in a different Indian state
+    if extract:
+        ex_l = extract.lower()
+        target_tokens = [target_l]
+        if target_l == "odisha":
+            target_tokens.append("orissa")
+        elif target_l == "puducherry":
+            target_tokens.append("pondicherry")
+        elif target_l == "jammu and kashmir":
+            target_tokens.append("kashmir")
+        elif target_l == "andaman and nicobar islands":
+            target_tokens.extend(["andaman", "nicobar", "port blair"])
+        elif target_l == "dadra and nagar haveli and daman and diu":
+            target_tokens.extend(["daman", "diu", "silvassa", "dadra"])
+        elif target_l == "lakshadweep":
+            target_tokens.extend(["lakshadweep", "kavaratti", "minicoy", "agatti", "bangaram"])
+
+        has_target = any(t in ex_l or t in nl for t in target_tokens)
+        # Ensure we didn't capture an attraction primarily situated in another state
+        for st_item in INDIAN_STATES_AND_UTS:
+            st_l = st_item["name"].lower()
+            if st_l == target_l:
+                continue
+            # Patterns strongly indicating another state is the primary location
+            if (f"in {st_l}" in ex_l or f"{st_l}, india" in ex_l) and not has_target:
+                return False
+        if not has_target:
+            return False
+
+    if reverse_verify:
+        actual_state = _reverse_geocode_state(float(lat), float(lng))
+        if actual_state == "__FOREIGN__":
+            return False
+        if actual_state and actual_state.lower() != target_l:
+            return False
+
+    return True
+
 LOCAL_VERIFIED_IMAGES = {
     "kanha national park": "/static/images/places/kanha.jpg",
     "mehrangarh fort": "/static/images/places/mehrangarh.jpg",
@@ -103,6 +280,79 @@ def normalize_state_name(raw_state: str) -> str:
         if lower in item["name"].lower() or item["name"].lower() in lower:
             return item["name"]
     return clean
+
+
+def infer_best_time_to_visit(name: str, city: str, state: str, category: str = "") -> str:
+    """Returns realistic region-specific visiting months across Indian climate zones."""
+    nl = f"{name} {city}".lower()
+    st = normalize_state_name(state).lower()
+    cat = (category or "").lower()
+
+    # Specific iconic Himalayan / Hill / Island micro-climates
+    if any(k in nl for k in ("manali", "rohtang", "solang", "kullu", "jibhi", "kasol", "spiti")):
+        if "spiti" in nl:
+            return "May to October"
+        return "March to June and October to February"
+    if any(k in nl for k in ("ladakh", "leh", "pangong", "nubra", "zanskar", "khardung")):
+        return "May to September"
+    if any(k in nl for k in ("valley of flowers", "kedarnath", "badrinath", "gangotri", "yamunotri", "hemkund")):
+        return "May to June and September to October"
+    if any(k in nl for k in ("gulmarg", "pahalgam", "sonamarg", "dal lake", "srinagar", "kashmir")):
+        return "April to October (Dec–Feb for Snow)"
+    if any(k in nl for k in ("munnar", "wayanad", "ooty", "kodaikanal", "coorg", "kodagu", "valparai", "agumbe")):
+        return "September to March"
+    if any(k in nl for k in ("shillong", "cherrapunji", "mawlynnong", "dawki", "tawang", "ziro", "gangtok", "tsomgo", "yumthang", "darjeeling")):
+        return "March to June and October to December"
+    if any(k in nl for k in ("dudhsagar", "lonavala", "khandala", "kaas plateau", "pachmarhi", "chitrakote")):
+        return "July to February"
+    if any(k in nl for k in ("ranthambore", "kanha", "bandhavgarh", "jim corbett", "kaziranga", "gir ")):
+        return "November to May"
+
+    # State-wide seasonal patterns
+    state_seasons = {
+        "goa": "November to February",
+        "kerala": "September to March",
+        "andaman and nicobar islands": "November to April",
+        "lakshadweep": "October to March",
+        "himachal pradesh": "March to June and September to December",
+        "uttarakhand": "March to June and September to November",
+        "jammu and kashmir": "April to October",
+        "ladakh": "May to September",
+        "sikkim": "March to June and October to December",
+        "meghalaya": "March to June and October to December",
+        "arunachal pradesh": "October to April",
+        "assam": "November to April",
+        "nagaland": "October to May",
+        "manipur": "October to March",
+        "mizoram": "October to March",
+        "tripura": "October to March",
+        "chhattisgarh": "September to March",
+        "rajasthan": "October to March",
+        "gujarat": "November to February",
+        "uttar pradesh": "October to March",
+        "madhya pradesh": "October to March",
+        "maharashtra": "October to March",
+        "karnataka": "October to March",
+        "tamil nadu": "November to February",
+        "andhra pradesh": "November to February",
+        "telangana": "October to March",
+        "odisha": "October to March",
+        "west bengal": "October to March",
+        "bihar": "October to March",
+        "jharkhand": "October to March",
+        "punjab": "October to March",
+        "haryana": "October to March",
+        "delhi": "October to March",
+        "chandigarh": "October to March",
+        "puducherry": "November to March",
+    }
+    if st in state_seasons:
+        if "beach" in cat:
+            return "November to February"
+        if "hill station" in cat and st in ("tamil nadu", "kerala", "karnataka"):
+            return "September to March"
+        return state_seasons[st]
+    return "October to March"
 
 
 def get_state_coordinates(state_name: str) -> dict:
@@ -435,40 +685,55 @@ def _fetch_from_geoapify(state_name: str, query: str = "", limit: int = 16) -> l
             timeout=10,
         )
         places_res.raise_for_status()
-        items = []
+        raw_candidates = []
+        norm_target = normalize_state_name(state_name)
+        seen = set()
         for feat in places_res.json().get("features", []):
             props = feat.get("properties", {})
             geom = feat.get("geometry", {}).get("coordinates", [])
             name = (props.get("name") or "").strip()
-            if not name or len(geom) < 2:
+            if not name or len(geom) < 2 or name.lower() in seen:
                 continue
 
-            city = (props.get("city") or props.get("county") or props.get("state_district") or state_name).strip()
-            resolved_state = normalize_state_name(props.get("state") or state_name)
+            lat = float(geom[1])
+            lng = float(geom[0])
+            raw_state = (props.get("state") or "").strip()
+            if not _is_valid_place_candidate(name, norm_target, lat, lng, raw_state=raw_state):
+                continue
+
+            seen.add(name.lower())
+            city = (props.get("city") or props.get("county") or props.get("state_district") or norm_target).strip()
             cats = props.get("categories", [])
             category = _map_external_category(cats, name)
             wiki_tag = (props.get("wiki_and_media") or {}).get("wikipedia", "") or (props.get("datasource", {}).get("raw", {}).get("wikipedia", ""))
-            address = props.get("formatted") or f"{name}, {city}, {resolved_state}, India"
+            address = props.get("formatted") or f"{name}, {city}, {norm_target}, India"
+            raw_candidates.append((name, city, category, lat, lng, wiki_tag, address))
 
-            image_url = resolve_accurate_place_image(name, city=city, state=resolved_state, wiki_title=wiki_tag)
-
-            items.append({
+        def _build_geo_item(cand):
+            name, city, category, lat, lng, wiki_tag, address = cand
+            image_url = resolve_accurate_place_image(name, city=city, state=norm_target, wiki_title=wiki_tag)
+            return {
                 "name": name,
                 "city": city,
-                "state": resolved_state,
+                "state": norm_target,
                 "category": category,
-                "latitude": float(geom[1]),
-                "longitude": float(geom[0]),
+                "latitude": lat,
+                "longitude": lng,
                 "description": f"{name} is a notable {category.lower()} destination located at {address}.",
-                "short_description": f"Popular {category.lower()} attraction in {city}, {resolved_state}.",
+                "short_description": f"Popular {category.lower()} attraction in {city}, {norm_target}.",
                 "rating": 4.5,
                 "estimated_cost": 300.0,
                 "recommended_duration": 3.0,
-                "best_time": "October to March",
+                "best_time": infer_best_time_to_visit(name, city, norm_target, category),
                 "image_url": image_url,
-                "tags": f"{category}|{city}|{resolved_state}",
+                "tags": f"{category}|{city}|{norm_target}",
                 "provider": "Geoapify",
-            })
+            }
+
+        items = []
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            for item in pool.map(_build_geo_item, raw_candidates[:limit]):
+                items.append(item)
         return items
     except Exception as e:
         logger.warning(f"Geoapify Places API failed for {state_name}: {e}")
@@ -494,41 +759,59 @@ def _fetch_from_google_places(state_name: str, query: str = "", limit: int = 16)
             logger.warning(f"Google Places API status={payload.get('status')} message={payload.get('error_message')}")
             return []
 
+        norm_target = normalize_state_name(state_name)
         items = []
-        for res in payload.get("results", [])[:limit]:
+        seen = set()
+        for res in payload.get("results", []):
             name = (res.get("name") or "").strip()
             loc = res.get("geometry", {}).get("location", {})
-            if not name or "lat" not in loc or "lng" not in loc:
+            if not name or "lat" not in loc or "lng" not in loc or name.lower() in seen:
                 continue
 
-            formatted_addr = res.get("formatted_address", f"{state_name}, India")
+            lat = float(loc["lat"])
+            lng = float(loc["lng"])
+            formatted_addr = res.get("formatted_address", f"{norm_target}, India")
+            # Detect conflicting state in Google address string
+            addr_l = formatted_addr.lower()
+            raw_addr_state = ""
+            for st_entry in INDIAN_STATES_AND_UTS:
+                st_l = st_entry["name"].lower()
+                if st_l != norm_target.lower() and (f", {st_l}" in addr_l or f" {st_l} " in addr_l):
+                    raw_addr_state = st_entry["name"]
+                    break
+            if not _is_valid_place_candidate(name, norm_target, lat, lng, raw_state=raw_addr_state):
+                continue
+
+            seen.add(name.lower())
             addr_parts = [p.strip() for p in formatted_addr.split(",") if p.strip()]
-            city = addr_parts[-3] if len(addr_parts) >= 3 else (addr_parts[0] if addr_parts else state_name)
+            city = addr_parts[-3] if len(addr_parts) >= 3 else (addr_parts[0] if addr_parts else norm_target)
             category = _map_external_category(res.get("types", []), name)
 
             photos = res.get("photos", [])
             photo_ref = photos[0].get("photo_reference", "") if photos else ""
             image_url = resolve_accurate_place_image(
-                name, city=city, state=state_name, google_photo_ref=photo_ref
+                name, city=city, state=norm_target, google_photo_ref=photo_ref
             )
 
             items.append({
                 "name": name,
                 "city": city[:95],
-                "state": normalize_state_name(state_name),
+                "state": norm_target,
                 "category": category,
-                "latitude": float(loc["lat"]),
-                "longitude": float(loc["lng"]),
-                "description": f"{name} ({formatted_addr}) — featured {category.lower()} landmark in {state_name}.",
-                "short_description": f"Verified {category.lower()} spot in {city}, {state_name}.",
+                "latitude": lat,
+                "longitude": lng,
+                "description": f"{name} ({formatted_addr}) — featured {category.lower()} landmark in {norm_target}.",
+                "short_description": f"Verified {category.lower()} spot in {city}, {norm_target}.",
                 "rating": float(res.get("rating") or 4.5),
                 "estimated_cost": 400.0,
                 "recommended_duration": 3.0,
-                "best_time": "October to March",
+                "best_time": infer_best_time_to_visit(name, city, norm_target, category),
                 "image_url": image_url,
-                "tags": f"{category}|{city[:30]}|{state_name}",
+                "tags": f"{category}|{city[:30]}|{norm_target}",
                 "provider": "Google Places",
             })
+            if len(items) >= limit:
+                break
         return items
     except Exception as e:
         logger.warning(f"Google Places API failed for {state_name}: {e}")
@@ -536,24 +819,22 @@ def _fetch_from_google_places(state_name: str, query: str = "", limit: int = 16)
 
 
 def _fetch_from_osm(state_name: str, query: str = "", limit: int = 12) -> list:
-    """OpenStreetMap Overpass API discovery across India (relaxed radius + timeout guard)."""
+    """OpenStreetMap Overpass API discovery bounded strictly within the requested Indian State/UT."""
     try:
-        state_coords = get_state_coordinates(state_name)
         headers = {"User-Agent": "YatraAI-TourismPlatform/1.0 (https://yatra-ai-ten.vercel.app)"}
+        norm_state = normalize_state_name(state_name)
 
-        lat = state_coords["lat"]
-        lng = state_coords["lng"]
-        radius_m = 120000
-
-        # Query tourist attractions, monuments, museums, forts and natural landmarks
+        # Query exact administrative state boundary polygon first (never bleeds into neighbouring states)
+        escaped_state = norm_state.replace('"', "")
         overpass_query = f"""
         [out:json][timeout:10];
+        area["name"~"^{escaped_state}$",i]["boundary"="administrative"]["admin_level"~"4|6"]->.searchArea;
         (
-          node["tourism"~"attraction|museum|viewpoint|zoo"]["name"](around:{radius_m},{lat},{lng});
-          way["tourism"~"attraction|museum|viewpoint"]["name"](around:{radius_m},{lat},{lng});
-          node["historic"~"monument|castle|fort|memorial|archaeological_site|palace"]["name"](around:{radius_m},{lat},{lng});
-          way["historic"~"monument|castle|fort|memorial|archaeological_site|palace"]["name"](around:{radius_m},{lat},{lng});
-          node["natural"~"peak|waterfall|beach"]["name"](around:{radius_m},{lat},{lng});
+          node["tourism"~"attraction|museum|viewpoint|zoo"]["name"](area.searchArea);
+          way["tourism"~"attraction|museum|viewpoint"]["name"](area.searchArea);
+          node["historic"~"monument|castle|fort|memorial|archaeological_site|palace"]["name"](area.searchArea);
+          way["historic"~"monument|castle|fort|memorial|archaeological_site|palace"]["name"](area.searchArea);
+          node["natural"~"peak|waterfall|beach"]["name"](area.searchArea);
         );
         out center {limit * 3};
         """
@@ -569,8 +850,7 @@ def _fetch_from_osm(state_name: str, query: str = "", limit: int = 12) -> list:
 
         elements = r.json().get("elements", [])
         seen_names = set()
-        items = []
-        norm_state = normalize_state_name(state_name)
+        candidates = []
 
         for el in elements:
             tags = el.get("tags", {})
@@ -585,33 +865,47 @@ def _fetch_from_osm(state_name: str, query: str = "", limit: int = 12) -> list:
             if el_lat is None or el_lng is None:
                 continue
 
+            raw_state = (tags.get("addr:state") or "").strip()
+            if not _is_valid_place_candidate(
+                name, norm_state, float(el_lat), float(el_lng), raw_state=raw_state
+            ):
+                continue
+
             seen_names.add(name.lower())
             city = (tags.get("addr:city") or tags.get("addr:district") or norm_state).strip()
             raw_cat = [tags.get("tourism", ""), tags.get("historic", ""), tags.get("natural", ""), tags.get("amenity", "")]
             category = _map_external_category(raw_cat, name)
             wiki_tag = tags.get("wikipedia", "")
-            image_url = resolve_accurate_place_image(name, city=city, state=norm_state, wiki_title=wiki_tag)
+            candidates.append((name, city, category, float(el_lat), float(el_lng), tags.get("description", ""), wiki_tag))
+            if len(candidates) >= limit:
+                break
 
-            items.append({
+        def _build_osm_item(c):
+            name, city, category, lat, lng, desc, wiki_tag = c
+            image_url = resolve_accurate_place_image(name, city=city, state=norm_state, wiki_title=wiki_tag)
+            return {
                 "name": name[:190],
                 "city": city[:95],
                 "state": norm_state,
                 "category": category,
-                "latitude": float(el_lat),
-                "longitude": float(el_lng),
-                "description": tags.get("description") or f"{name} is a prominent {category.lower()} attraction located in {city}, {norm_state}, India.",
+                "latitude": lat,
+                "longitude": lng,
+                "description": desc or f"{name} is a prominent {category.lower()} attraction located in {city}, {norm_state}, India.",
                 "short_description": f"Notable {category.lower()} destination in {city}, {norm_state}.",
                 "rating": 4.6,
                 "estimated_cost": 350.0,
                 "recommended_duration": 3.0,
-                "best_time": "October to March",
+                "best_time": infer_best_time_to_visit(name, city, norm_state, category),
                 "image_url": image_url,
                 "tags": f"{category}|{city[:30]}|{norm_state}",
                 "provider": "OpenStreetMap",
-            })
-            if len(items) >= limit:
-                break
+            }
 
+        items = []
+        if candidates:
+            with ThreadPoolExecutor(max_workers=5) as pool:
+                for item in pool.map(_build_osm_item, candidates):
+                    items.append(item)
         return items
     except Exception as e:
         logger.warning(f"OpenStreetMap Overpass query failed for {state_name}: {e}")
@@ -620,32 +914,48 @@ def _fetch_from_osm(state_name: str, query: str = "", limit: int = 12) -> list:
 
 def _fetch_geotagged_state_attractions(state_name: str, query: str = "", limit: int = 12) -> list:
     """
-    Secondary fallback using geotagged Wikimedia/Wikipedia heritage & attraction articles
-    strictly filtered to India coordinates and state context when Overpass rate-limits or misses.
+    Secondary fallback using parallel geotagged Wikimedia/Wikipedia heritage & attraction categories,
+    strictly validated against target state bounding boxes and regional extracts.
     """
     norm_state = normalize_state_name(state_name)
     headers = {"User-Agent": "YatraAI-TourismPlatform/1.0 (https://yatra-ai-ten.vercel.app)"}
     items = []
     seen = set()
 
+    state_search_aliases = {
+        "Punjab": ["Category:Tourist attractions in Punjab, India", "Harmandir Sahib Amritsar Jallianwala Bagh Wagah Punjab India"],
+        "Andaman and Nicobar Islands": ["Category:Tourist attractions in the Andaman and Nicobar Islands", "Cellular Jail Radhanagar Beach Ross Island Andaman India"],
+        "Dadra and Nagar Haveli and Daman and Diu": ["Category:Daman and Diu", "Diu Fort Daman Silvassa Dadra and Nagar Haveli India"],
+        "Lakshadweep": ["Category:Lakshadweep", "Bangaram Agatti Minicoy Kavaratti Lakshadweep India"],
+        "Tripura": ["Category:Tourist attractions in Tripura", "Ujjayanta Palace Neermahal Unakoti Tripura India"],
+        "Ladakh": ["Category:Tourist attractions in Ladakh", "Pangong Lake Thikse Monastery Magnetic Hill Leh Ladakh India"],
+        "Puducherry": ["Category:Tourist attractions in Puducherry", "Auroville Promenade Beach Basilica Puducherry India"],
+    }
     queries = []
     if query:
-        queries.append(f"{query} {norm_state} India")
+        queries.append(("search", f"{query} {norm_state} India"))
+    for extra in state_search_aliases.get(norm_state, []):
+        if extra.startswith("Category:"):
+            queries.append(("category", extra))
+        else:
+            queries.append(("search", extra))
     queries.extend([
-        f"Category:Tourist attractions in {norm_state}",
-        f"famous monuments temples parks in {norm_state} India",
+        ("category", f"Category:Tourist attractions in {norm_state}"),
+        ("category", f"Category:Monuments and memorials in {norm_state}"),
+        ("category", f"Category:Forts in {norm_state}"),
+        ("category", f"Category:Temples in {norm_state}"),
+        ("category", f"Category:National parks in {norm_state}"),
+        ("search", f"tourist attractions temples forts waterfalls in {norm_state} India"),
     ])
 
-    for q in queries:
-        if len(items) >= limit:
-            break
+    def _run_wiki_query(q_pair):
+        q_kind, q_val = q_pair
         try:
-            if q.startswith("Category:"):
-                cat_title = q.replace(" ", "_")
+            if q_kind == "category":
                 params = {
                     "action": "query",
                     "generator": "categorymembers",
-                    "gcmtitle": cat_title,
+                    "gcmtitle": q_val.replace(" ", "_"),
                     "gcmnamespace": 0,
                     "gcmlimit": 20,
                     "prop": "coordinates|pageimages|extracts",
@@ -653,73 +963,79 @@ def _fetch_geotagged_state_attractions(state_name: str, query: str = "", limit: 
                     "pithumbsize": 800,
                     "exintro": 1,
                     "explaintext": 1,
-                    "exchars": 320,
+                    "exchars": 380,
                     "format": "json",
                 }
             else:
                 params = {
                     "action": "query",
                     "generator": "search",
-                    "gsrsearch": q,
+                    "gsrsearch": q_val,
                     "gsrlimit": 16,
                     "prop": "coordinates|pageimages|extracts",
                     "piprop": "thumbnail",
                     "pithumbsize": 800,
                     "exintro": 1,
                     "explaintext": 1,
-                    "exchars": 320,
+                    "exchars": 380,
                     "format": "json",
                 }
             r = requests.get("https://en.wikipedia.org/w/api.php", params=params, headers=headers, timeout=8)
             if r.status_code != 200:
-                continue
-            pages = r.json().get("query", {}).get("pages", {})
-            for page in pages.values():
-                title = (page.get("title") or "").strip()
-                if not title or title.lower() in seen:
-                    continue
-                tl = title.lower()
-                if tl == norm_state.lower() or tl.startswith(("list of ", "tourism in ", "protected areas")):
-                    continue
-                if query and query.lower() not in tl and query.lower() not in (page.get("extract") or "").lower():
-                    continue
-                coords = page.get("coordinates") or []
-                if not coords:
-                    continue
-                lat = float(coords[0].get("lat", 0))
-                lng = float(coords[0].get("lon", 0))
-                # Bounding box for India
-                if not (6.0 <= lat <= 38.0 and 67.0 <= lng <= 98.0):
-                    continue
-                extract = (page.get("extract") or "").strip()
-                thumb = (page.get("thumbnail") or {}).get("source", "")
-                if not _is_valid_wiki_thumbnail(thumb, place_name=title):
-                    thumb = _match_local_verified_image(title) or ""
+                return []
+            return list((r.json().get("query", {}).get("pages", {}) or {}).values())
+        except Exception:
+            return []
 
-                seen.add(tl)
-                category = _map_external_category([extract[:120]], title)
-                short_desc = extract.split(". ")[0][:240] if extract else f"Notable {category.lower()} attraction in {norm_state}."
-                items.append({
-                    "name": title[:190],
-                    "city": norm_state[:95],
-                    "state": norm_state,
-                    "category": category,
-                    "latitude": lat,
-                    "longitude": lng,
-                    "description": extract or short_desc,
-                    "short_description": short_desc,
-                    "rating": 4.6,
-                    "estimated_cost": 300.0,
-                    "recommended_duration": 3.0,
-                    "best_time": "October to March",
-                    "image_url": thumb,
-                    "tags": f"{category}|{norm_state}",
-                    "provider": "OpenStreetMap / Wikimedia",
-                })
-                if len(items) >= limit:
-                    break
-        except Exception as e:
-            logger.warning(f"Geotagged discovery failed for {norm_state}: {e}")
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        page_batches = list(pool.map(_run_wiki_query, queries))
+
+    for pages in page_batches:
+        for page in pages:
+            title = (page.get("title") or "").strip()
+            if not title or title.lower() in seen:
+                continue
+            extract = (page.get("extract") or "").strip()
+            if query and query.lower() not in title.lower() and query.lower() not in extract.lower():
+                continue
+
+            coords = page.get("coordinates") or []
+            if not coords:
+                continue
+            lat = float(coords[0].get("lat", 0))
+            lng = float(coords[0].get("lon", 0))
+
+            if not _is_valid_place_candidate(
+                title, norm_state, lat, lng, extract=extract, reverse_verify=True
+            ):
+                continue
+
+            thumb = (page.get("thumbnail") or {}).get("source", "")
+            if not _is_valid_wiki_thumbnail(thumb, place_name=title):
+                thumb = _match_local_verified_image(title) or ""
+
+            seen.add(title.lower())
+            category = _map_external_category([extract[:150]], title)
+            short_desc = extract.split(". ")[0][:240] if extract else f"Notable {category.lower()} attraction in {norm_state}."
+            items.append({
+                "name": title[:190],
+                "city": norm_state[:95],
+                "state": norm_state,
+                "category": category,
+                "latitude": lat,
+                "longitude": lng,
+                "description": extract or short_desc,
+                "short_description": short_desc,
+                "rating": 4.6,
+                "estimated_cost": 300.0,
+                "recommended_duration": 3.0,
+                "best_time": infer_best_time_to_visit(title, norm_state, norm_state, category),
+                "image_url": thumb,
+                "tags": f"{category}|{norm_state}",
+                "provider": "OpenStreetMap / Wikimedia",
+            })
+            if len(items) >= limit:
+                return items
     return items
 
 
@@ -728,23 +1044,21 @@ def discover_places_for_state(state_name: str, query: str = "", category: str = 
     Dynamically discovers tourist places in any Indian state/UT using:
     1. Geoapify Places API (primary if configured)
     2. Google Places API (compatible if configured)
-    3. OpenStreetMap Overpass API (fallback)
-    Persists discovered places to TouristPlace and returns matching TouristPlace objects.
-    Uses caching to prevent redundant external API requests.
+    3. OpenStreetMap Overpass API (polygon-bounded)
+    4. Parallel Wikimedia geotagged attractions discovery (fallback)
+    Persists state-validated places to TouristPlace and returns exact matching records.
     """
     norm_state = normalize_state_name(state_name)
     if not norm_state:
         return []
 
-    cache_key = f"discover_places_{hashlib.md5(f'{norm_state}_{query}_{category}'.lower().encode()).hexdigest()}"
+    cache_key = f"discover_places_v2_{hashlib.md5(f'{norm_state}_{query}_{category}'.lower().encode()).hexdigest()}"
     cached_ids = cache.get(cache_key)
     if cached_ids is not None:
         return list(TouristPlace.objects.filter(id__in=cached_ids).order_by("-rating", "name"))
 
-    # Check existing DB places first
-    existing_qs = TouristPlace.objects.filter(
-        Q(state__iexact=norm_state) | Q(state__icontains=norm_state)
-    )
+    exact_state_q = build_exact_state_q(norm_state)
+    existing_qs = TouristPlace.objects.filter(exact_state_q)
     if query:
         existing_qs = existing_qs.filter(
             Q(name__icontains=query) | Q(city__icontains=query) | Q(description__icontains=query)
@@ -793,10 +1107,8 @@ def discover_places_for_state(state_name: str, query: str = "", category: str = 
             except Exception as e:
                 logger.warning(f"Failed saving discovered place {item.get('name')}: {e}")
 
-    # Re-query merged DB records
-    final_qs = TouristPlace.objects.filter(
-        Q(state__iexact=norm_state) | Q(state__icontains=norm_state)
-    )
+    # Re-query strictly matching state records
+    final_qs = TouristPlace.objects.filter(exact_state_q)
     if query:
         final_qs = final_qs.filter(
             Q(name__icontains=query) | Q(city__icontains=query) | Q(description__icontains=query)

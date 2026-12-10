@@ -25,9 +25,10 @@ document.addEventListener("DOMContentLoaded", function() {
             const cardCategory = (card.dataset.category || "").toLowerCase();
             const cardTags = (card.dataset.tags || "").toLowerCase();
 
+            const canonical = (s) => s.toLowerCase().trim().replace(/&/g, "and");
             const matchesQuery = !query || cardName.includes(query) || cardCity.includes(query) || cardState.includes(query) || cardTags.includes(query);
             const matchesCat = !cat || cardCategory === cat;
-            const matchesState = !st || cardState.includes(st);
+            const matchesState = !st || canonical(cardState) === canonical(st);
 
             if (matchesQuery && matchesCat && matchesState) {
                 card.style.display = "block";

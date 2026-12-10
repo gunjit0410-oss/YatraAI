@@ -6,7 +6,8 @@ document.addEventListener("DOMContentLoaded", function() {
     const plannerForm = document.getElementById("yatra-planner-form");
     if (!plannerForm) return;
 
-    let currentStep = 1;
+    let currentStep = parseInt(plannerForm.dataset.initialStep || "1", 10);
+    if (isNaN(currentStep) || currentStep < 1 || currentStep > 5) currentStep = 1;
     const totalSteps = 5;
     let availableDestinations = { states: [], cities: [] };
 
@@ -137,6 +138,11 @@ document.addEventListener("DOMContentLoaded", function() {
                 goToStep(currentStep - 1);
             }
         });
+    }
+
+    // Initialize starting step if navigated back to interests
+    if (currentStep > 1) {
+        goToStep(currentStep);
     }
 
     function goToStep(step) {

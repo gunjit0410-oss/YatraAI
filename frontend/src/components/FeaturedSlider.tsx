@@ -28,29 +28,28 @@ export const FeaturedSlider: React.FC<FeaturedSliderProps> = ({
     <div className="max-w-7xl mx-auto px-4 lg:px-8 my-12 text-left relative">
       <div className="flex items-end justify-between mb-6">
         <div>
-          <div className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-800 text-xs font-bold px-3 py-1 rounded-full border border-amber-500/20 mb-2">
-            <Sparkles className="w-3.5 h-3.5 text-amber-600" /> Featured Hotspots
+          <div className="inline-flex items-center gap-1.5 bg-[#202D26] text-[#D4B779] text-xs font-bold px-3 py-1 rounded-full border border-[#D4B779]/30 mb-2">
+            <Sparkles className="w-3.5 h-3.5 text-[#10B981]" /> Featured Hotspots
           </div>
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
+          <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#F5F5F0]">
             Trending Destinations Across India
           </h2>
-          <p className="text-xs text-slate-500 font-semibold mt-1">
-            Swipe or use arrows to explore top-rated travel circuits
+          <p className="text-xs text-[#A1A9A3] font-semibold mt-1">
+            Swipe or navigate to explore top-rated circuits and heritage icons
           </p>
         </div>
 
-        {/* Custom Navigation Arrows */}
         <div className="flex items-center gap-2">
           <button
             id="featured-prev"
-            className="w-10 h-10 rounded-full bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-800 border border-slate-200 hover:border-amber-300 flex items-center justify-center shadow-md transition-all hover:scale-105 active:scale-95 cursor-pointer z-10"
+            className="w-10 h-10 rounded-full bg-[#19251F] hover:bg-[#202D26] text-[#F5F5F0] hover:text-[#34D399] border border-[#26362E] hover:border-[#10B981] flex items-center justify-center shadow-md transition-all cursor-pointer z-10"
             aria-label="Previous Slide"
           >
             <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
           </button>
           <button
             id="featured-next"
-            className="w-10 h-10 rounded-full bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-800 border border-slate-200 hover:border-amber-300 flex items-center justify-center shadow-md transition-all hover:scale-105 active:scale-95 cursor-pointer z-10"
+            className="w-10 h-10 rounded-full bg-[#19251F] hover:bg-[#202D26] text-[#F5F5F0] hover:text-[#34D399] border border-[#26362E] hover:border-[#10B981] flex items-center justify-center shadow-md transition-all cursor-pointer z-10"
             aria-label="Next Slide"
           >
             <ChevronRight className="w-5 h-5 stroke-[2.5]" />
@@ -63,14 +62,8 @@ export const FeaturedSlider: React.FC<FeaturedSliderProps> = ({
         grabCursor={true}
         slidesPerView={1}
         spaceBetween={20}
-        navigation={{
-          prevEl: '#featured-prev',
-          nextEl: '#featured-next',
-        }}
-        autoplay={{
-          delay: 4000,
-          disableOnInteraction: false,
-        }}
+        navigation={{ prevEl: '#featured-prev', nextEl: '#featured-next' }}
+        autoplay={{ delay: 4200, disableOnInteraction: false }}
         pagination={{ clickable: true }}
         breakpoints={{
           640: { slidesPerView: 2, spaceBetween: 24 },

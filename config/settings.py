@@ -52,6 +52,9 @@ MIDDLEWARE = [
 ]
 
 
+# Preserve origin Referer on cross-origin map tile requests (prevents OSM 'Access blocked' responses)
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+
 ROOT_URLCONF = 'config.urls'
 
 TEMPLATES = [

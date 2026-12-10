@@ -162,10 +162,10 @@ function renderHotelsList(container, hotels, spotName) {
                     <div class="card-body p-3 d-flex flex-column">
                         <div class="d-flex justify-content-between align-items-start mb-1">
                             <h6 class="fw-bold text-dark mb-0 text-truncate me-2" title="${hotel.name}">
-                                🏨 ${hotel.name}
+                                ${hotel.name}
                             </h6>
                             <span class="badge bg-warning text-dark fw-bold px-2 py-1 flex-shrink-0">
-                                ★ ${hotel.rating}
+                                ${hotel.rating ? `★ ${hotel.rating}` : (hotel.source || "Mapped")}
                             </span>
                         </div>
 
@@ -188,12 +188,12 @@ function renderHotelsList(container, hotels, spotName) {
 
                         <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
                             <div>
-                                <span class="fs-6 fw-extrabold text-primary">${hotel.price_display}</span>
-                                <span class="small text-muted d-block" style="font-size: 0.72rem;">per night (approx)</span>
+                                <span class="fs-6 fw-extrabold text-primary">${hotel.price_display || "Check live rate"}</span>
+                                <span class="small text-muted d-block" style="font-size: 0.72rem;">${hotel.price_per_night ? "per night" : "live rate via link"}</span>
                             </div>
 
                             <a href="${hotel.maps_url}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-warning text-dark fw-bold rounded-pill px-3 py-1">
-                                <i class="fas fa-map-location-dot me-1"></i> View / Book
+                                <i class="fas fa-map-location-dot me-1"></i> View Map
                             </a>
                         </div>
                     </div>
