@@ -6,6 +6,7 @@ import { Compass, MapPin, Star, ArrowRight, Sparkles, AlertTriangle } from 'luci
 import { INDIAN_STATES_AND_UTS } from '../utils/statesData';
 import type { Place } from './PlaceCard';
 import { buildPlaceFallbackImage, getPlaceImage } from '../utils/imageMapper';
+import { useTheme } from '../context/ThemeContext';
 
 interface IndiaMapSectionProps {
   onSelectPlace?: (place: Place) => void;
@@ -37,6 +38,7 @@ export const IndiaMapSection: React.FC<IndiaMapSectionProps> = ({
   const [tileWarning, setTileWarning] = useState<boolean>(false);
   const mapRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const { isLight } = useTheme();
 
   useEffect(() => {
     const container = L.DomUtil.get('india-explorer-map');
@@ -52,7 +54,6 @@ export const IndiaMapSection: React.FC<IndiaMapSectionProps> = ({
       scrollWheelZoom: false,
     });
 
-    // Primary keyless ArcGIS/Esri World Street Map tiles (no Referer blocking, full India zoom 0-18)
     const primaryLayer = L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
       {
@@ -107,6 +108,10 @@ export const IndiaMapSection: React.FC<IndiaMapSectionProps> = ({
     if (!layer) return;
     layer.clearLayers();
 
+    const activePinColor = isLight ? '#F97316' : '#10B981';
+    const inactivePinColor = isLight ? '#EA580C' : '#D4B779';
+    const pinBorder = isLight ? '#FFFFFF' : '#080B0A';
+
     INDIAN_STATES_AND_UTS.forEach((st) => {
       const isSelected = st.name === selectedState;
       const icon = L.divIcon({
@@ -115,9 +120,9 @@ export const IndiaMapSection: React.FC<IndiaMapSectionProps> = ({
           width:${isSelected ? 18 : 11}px;
           height:${isSelected ? 18 : 11}px;
           border-radius:9999px;
-          background:${isSelected ? '#10B981' : '#D4B779'};
-          border:2px solid #080B0A;
-          box-shadow:0 0 ${isSelected ? '16px rgba(16,185,129,0.95)' : '6px rgba(212,183,121,0.5)'};
+          background:${isSelected ? activePinColor : inactivePinColor};
+          border:2px solid ${pinBorder};
+          box-shadow:0 0 ${isSelected ? `16px ${activePinColor}` : '6px rgba(0,0,0,0.28)'};
           transition:all 0.2s ease;
         "></div>`,
         iconSize: [isSelected ? 18 : 11, isSelected ? 18 : 11],
@@ -129,7 +134,7 @@ export const IndiaMapSection: React.FC<IndiaMapSectionProps> = ({
         .on('click', () => setSelectedState(st.name));
       marker.addTo(layer);
     });
-  }, [selectedState]);
+  }, [selectedState, isLight]);
 
   useEffect(() => {
     let cancelled = false;
@@ -160,13 +165,13 @@ export const IndiaMapSection: React.FC<IndiaMapSectionProps> = ({
       <div className="glass-panel rounded-3xl p-6 sm:p-8 flex flex-col gap-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 bg-[#202D26] text-[#D4B779] text-xs font-extrabold px-3 py-1 rounded-full border border-[#D4B779]/30 mb-2">
-              <Compass className="w-3.5 h-3.5" /> Interactive India Atlas
+            <div className="inline-flex items-center gap-1.5 bg-[var(--yt-accent-soft)] text-[var(--yt-gold)] text-xs font-extrabold px-3 py-1 rounded-full border border-[var(--yt-gold)]/30 mb-2">
+              <Compass className="w-3.5 h-3.5 text-[var(--yt-accent)]" /> Interactive India Atlas
             </div>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#F5F5F0]">
+            <h2 className="font-display text-3xl sm:text-4xl font-bold text-[var(--yt-text-primary)]">
               Explore India State by State
             </h2>
-            <p className="text-xs text-[#A1A9A3] font-medium mt-1">
+            <p className="text-xs text-[var(--yt-text-secondary)] font-medium mt-1">
               Click any State or Union Territory pin to highlight the region and inspect verified local attractions.
             </p>
           </div>
@@ -176,7 +181,7 @@ export const IndiaMapSection: React.FC<IndiaMapSectionProps> = ({
               value={selectedState}
               onChange={(e) => setSelectedState(e.target.value)}
               aria-label="Select State on Interactive India Map"
-              className="bg-[#202D26] border border-[#26362E] focus:border-[#10B981] text-[#F5F5F0] text-xs font-bold px-4 py-2.5 rounded-xl focus:outline-none cursor-pointer"
+              className="bg-[var(--yt-bg-surface)] border border-[var(--yt-border)] focus:border-[var(--yt-accent)] text-[var(--yt-text-primary)] text-xs font-bold px-4 py-2.5 rounded-xl focus:outline-none cursor-pointer"
             >
               {INDIAN_STATES_AND_UTS.map((s) => (
                 <option key={s.name} value={s.name}>
@@ -188,7 +193,7 @@ export const IndiaMapSection: React.FC<IndiaMapSectionProps> = ({
             {onExploreState && (
               <button
                 onClick={() => onExploreState(selectedState)}
-                className="flex items-center gap-1.5 bg-[#10B981] hover:bg-[#34D399] text-[#080B0A] font-black text-xs px-4 py-2.5 rounded-xl transition-all cursor-pointer"
+                className="flex items-center gap-1.5 bg-[var(--yt-accent)] hover:bg-[var(--yt-accent-hover)] text-[var(--yt-text-on-accent)] font-black text-xs px-4 py-2.5 rounded-xl transition-all cursor-pointer"
               >
                 Explore All <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -206,8 +211,8 @@ export const IndiaMapSection: React.FC<IndiaMapSectionProps> = ({
                 onClick={() => setSelectedState(st)}
                 className={`text-xs font-bold px-3.5 py-1.5 rounded-full border transition-all cursor-pointer ${
                   active
-                    ? 'bg-[#10B981] text-[#080B0A] border-[#10B981]'
-                    : 'bg-[#202D26] text-[#A1A9A3] border-[#26362E] hover:text-[#F5F5F0] hover:border-[#10B981]/50'
+                    ? 'bg-[var(--yt-accent)] text-[var(--yt-text-on-accent)] border-[var(--yt-accent)]'
+                    : 'bg-[var(--yt-bg-surface)] text-[var(--yt-text-secondary)] border-[var(--yt-border)] hover:text-[var(--yt-text-primary)] hover:border-[var(--yt-accent)]/50'
                 }`}
               >
                 {st}
@@ -218,10 +223,10 @@ export const IndiaMapSection: React.FC<IndiaMapSectionProps> = ({
 
         {/* Map + State Highlights Split */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-6 rounded-2xl overflow-hidden border border-[#26362E] bg-[#080B0A] min-h-[360px] relative obsidian-map">
+          <div className="lg:col-span-6 rounded-2xl overflow-hidden border border-[var(--yt-border)] bg-[var(--yt-bg-secondary)] min-h-[360px] relative obsidian-map">
             <div id="india-explorer-map" className="w-full h-full min-h-[360px]" />
             {tileWarning && (
-              <div className="absolute bottom-3 left-3 right-3 z-[400] bg-[#19251F]/95 border border-[#D4B779]/40 text-[#D4B779] px-3 py-2 rounded-xl text-[11px] font-bold flex items-center gap-2">
+              <div className="absolute bottom-3 left-3 right-3 z-[400] bg-[var(--yt-bg-card)]/95 border border-[var(--yt-gold)]/40 text-[var(--yt-gold)] px-3 py-2 rounded-xl text-[11px] font-bold flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 flex-shrink-0" />
                 <span>Map base tiles are temporarily unavailable offline — interactive state markers remain active.</span>
               </div>
@@ -229,23 +234,23 @@ export const IndiaMapSection: React.FC<IndiaMapSectionProps> = ({
           </div>
 
           <div className="lg:col-span-6 flex flex-col gap-3">
-            <div className="flex items-center justify-between pb-2 border-b border-[#26362E]">
-              <h3 className="text-sm font-extrabold text-[#F5F5F0] flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[#10B981]" />
-                Verified Attractions in <span className="text-[#34D399]">{selectedState}</span>
+            <div className="flex items-center justify-between pb-2 border-b border-[var(--yt-border)]">
+              <h3 className="text-sm font-extrabold text-[var(--yt-text-primary)] flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-[var(--yt-accent)]" />
+                Verified Attractions in <span className="text-[var(--yt-accent)]">{selectedState}</span>
               </h3>
-              <span className="text-[11px] font-bold text-[#D4B779]">
+              <span className="text-[11px] font-bold text-[var(--yt-gold)]">
                 {loading ? 'Discovering...' : `${statePlaces.length} spots loaded`}
               </span>
             </div>
 
             {loading ? (
-              <div className="flex-grow flex items-center justify-center py-12 text-xs font-bold text-[#A1A9A3] gap-2">
-                <Sparkles className="w-4 h-4 text-[#10B981] animate-spin" />
+              <div className="flex-grow flex items-center justify-center py-12 text-xs font-bold text-[var(--yt-text-secondary)] gap-2">
+                <Sparkles className="w-4 h-4 text-[var(--yt-accent)] animate-spin" />
                 Discovering verified {selectedState} destinations...
               </div>
             ) : statePlaces.length === 0 ? (
-              <div className="flex-grow flex items-center justify-center py-12 text-xs font-semibold text-[#A1A9A3]">
+              <div className="flex-grow flex items-center justify-center py-12 text-xs font-semibold text-[var(--yt-text-secondary)]">
                 No attractions returned right now for {selectedState}. Try selecting another region.
               </div>
             ) : (
@@ -257,12 +262,12 @@ export const IndiaMapSection: React.FC<IndiaMapSectionProps> = ({
                       key={pl.id}
                       type="button"
                       onClick={() => onSelectPlace && onSelectPlace(pl)}
-                      className="text-left bg-[#202D26]/70 hover:bg-[#202D26] border border-[#26362E] hover:border-[#10B981] rounded-2xl p-3 flex gap-3 items-center transition-all group cursor-pointer"
+                      className="text-left bg-[var(--yt-bg-surface)] hover:bg-[var(--yt-accent-soft)] border border-[var(--yt-border)] hover:border-[var(--yt-accent)] rounded-2xl p-3 flex gap-3 items-center transition-all group cursor-pointer"
                     >
                       <img
                         src={img}
                         alt={pl.name}
-                        className="w-16 h-16 rounded-xl object-cover flex-shrink-0 border border-[#26362E]"
+                        className="w-16 h-16 rounded-xl object-cover flex-shrink-0 border border-[var(--yt-border)]"
                         onError={(e) => {
                           const target = e.target as HTMLImageElement;
                           if (!target.dataset.fallbackApplied) {
@@ -272,16 +277,16 @@ export const IndiaMapSection: React.FC<IndiaMapSectionProps> = ({
                         }}
                       />
                       <div className="min-w-0 flex-1">
-                        <span className="text-[10px] font-bold text-[#10B981] uppercase tracking-wider">
+                        <span className="text-[10px] font-bold text-[var(--yt-accent)] uppercase tracking-wider">
                           {pl.category}
                         </span>
-                        <h4 className="text-xs font-extrabold text-[#F5F5F0] truncate group-hover:text-[#34D399]">
+                        <h4 className="text-xs font-extrabold text-[var(--yt-text-primary)] truncate group-hover:text-[var(--yt-accent)]">
                           {pl.name}
                         </h4>
-                        <div className="flex items-center justify-between text-[11px] text-[#A1A9A3] mt-1">
+                        <div className="flex items-center justify-between text-[11px] text-[var(--yt-text-secondary)] mt-1">
                           <span className="truncate">{pl.city}</span>
-                          <span className="text-[#D4B779] font-bold flex items-center gap-0.5 flex-shrink-0">
-                            <Star className="w-3 h-3 fill-[#D4B779]" /> {pl.rating}
+                          <span className="text-[var(--yt-gold)] font-bold flex items-center gap-0.5 flex-shrink-0">
+                            <Star className="w-3 h-3 fill-current" /> {pl.rating}
                           </span>
                         </div>
                       </div>

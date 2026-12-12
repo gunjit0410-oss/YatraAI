@@ -1,27 +1,73 @@
 @import "tailwindcss";
 
 @layer base {
-  :root {
+  :root,
+  html.dark {
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-display: 'Cormorant Garamond', Georgia, serif;
-    --bg-obsidian: #080B0A;
-    --bg-navbar: #111815;
-    --bg-card: #19251F;
-    --bg-surface: #202D26;
-    --emerald-deep: #047857;
-    --emerald-primary: #10B981;
-    --emerald-hover: #34D399;
-    --gold-champagne: #D4B779;
-    --text-primary: #F5F5F0;
-    --text-secondary: #A1A9A3;
-    --border-obsidian: #26362E;
+
+    /* Semantic Theme Variables — Obsidian & Emerald Dark Mode (Default) */
+    --yt-bg-main: #080B0A;
+    --yt-bg-navbar: #111815;
+    --yt-bg-navbar-glass: rgba(17, 24, 21, 0.95);
+    --yt-bg-secondary: #111815;
+    --yt-bg-card: #19251F;
+    --yt-bg-panel-glass: rgba(25, 37, 31, 0.86);
+    --yt-bg-surface: #202D26;
+    --yt-accent: #10B981;
+    --yt-accent-hover: #34D399;
+    --yt-accent-deep: #047857;
+    --yt-accent-soft: #202D26;
+    --yt-gold: #D4B779;
+    --yt-text-primary: #F5F5F0;
+    --yt-text-secondary: #A1A9A3;
+    --yt-text-on-accent: #080B0A;
+    --yt-border: #26362E;
+    --yt-modal-backdrop: rgba(8, 11, 10, 0.82);
+    --yt-error-bg: rgba(69, 10, 10, 0.65);
+    --yt-error-border: rgba(244, 63, 94, 0.42);
+    --yt-error-text: #FECDD3;
+    --yt-success-bg: rgba(4, 120, 87, 0.25);
+    --yt-success-text: #34D399;
+    --yt-danger-text: #FB7185;
+  }
+
+  html.light {
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-display: 'Cormorant Garamond', Georgia, serif;
+
+    /* Semantic Theme Variables — Classic White & Orange Light Mode */
+    --yt-bg-main: #FFFFFF;
+    --yt-bg-navbar: #FFFFFF;
+    --yt-bg-navbar-glass: rgba(255, 255, 255, 0.96);
+    --yt-bg-secondary: #F8F9FA;
+    --yt-bg-card: #FFFFFF;
+    --yt-bg-panel-glass: rgba(255, 255, 255, 0.92);
+    --yt-bg-surface: #F8F9FA;
+    --yt-accent: #F97316;
+    --yt-accent-hover: #EA580C;
+    --yt-accent-deep: #EA580C;
+    --yt-accent-soft: #FFF1E6;
+    --yt-gold: #EA580C;
+    --yt-text-primary: #1F2937;
+    --yt-text-secondary: #6B7280;
+    --yt-text-on-accent: #FFFFFF;
+    --yt-border: #E5E7EB;
+    --yt-modal-backdrop: rgba(31, 41, 55, 0.55);
+    --yt-error-bg: #FEF2F2;
+    --yt-error-border: #FECACA;
+    --yt-error-text: #B91C1C;
+    --yt-success-bg: #ECFDF5;
+    --yt-success-text: #047857;
+    --yt-danger-text: #DC2626;
   }
 
   body {
-    background-color: #080B0A;
-    color: #F5F5F0;
+    background-color: var(--yt-bg-main);
+    color: var(--yt-text-primary);
     font-family: var(--font-sans);
     overflow-x: hidden;
+    transition: background-color 0.25s ease, color 0.2s ease;
   }
 }
 
@@ -29,29 +75,48 @@
   font-family: var(--font-display);
 }
 
-/* Obsidian & Emerald Glassmorphism Utilities */
+/* Theme-Aware Glassmorphism & Cards */
 .glass-panel {
-  background: rgba(25, 37, 31, 0.86);
+  background: var(--yt-bg-panel-glass);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid #26362E;
-  box-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.65);
+  border: 1px solid var(--yt-border);
+  box-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.55);
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+html.light .glass-panel {
+  box-shadow: 0 14px 36px -12px rgba(31, 41, 55, 0.1);
 }
 
 .glass-card {
-  background: #19251F;
-  border: 1px solid #26362E;
-  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.55);
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  background: var(--yt-bg-card);
+  border: 1px solid var(--yt-border);
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.5);
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+html.light .glass-card {
+  box-shadow: 0 8px 24px -10px rgba(31, 41, 55, 0.1);
 }
 
 .glass-card:hover {
-  border-color: #10B981;
+  border-color: var(--yt-accent);
   box-shadow: 0 16px 34px -10px rgba(16, 185, 129, 0.2);
+}
+
+html.light .glass-card:hover {
+  box-shadow: 0 16px 34px -10px rgba(249, 115, 22, 0.18);
 }
 
 .text-gradient-emerald {
   background: linear-gradient(135deg, #F5F5F0 0%, #34D399 48%, #10B981 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+html.light .text-gradient-emerald {
+  background: linear-gradient(135deg, #1F2937 0%, #F97316 48%, #EA580C 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -62,8 +127,18 @@
   -webkit-text-fill-color: transparent;
 }
 
+html.light .text-gradient-gold {
+  background: linear-gradient(135deg, #1F2937 0%, #EA580C 55%, #F97316 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
 .glow-emerald {
   box-shadow: 0 0 36px -6px rgba(16, 185, 129, 0.28);
+}
+
+html.light .glow-emerald {
+  box-shadow: 0 0 32px -6px rgba(249, 115, 22, 0.22);
 }
 
 /* Vintage Slow Film Reel Rotations */
@@ -111,41 +186,62 @@
   }
 }
 
-/* Pure Keyless OpenStreetMap Obsidian Tile Filter (Keep markers & popups natural) */
-.obsidian-map .leaflet-tile-pane {
+/* Theme-Aware Leaflet Map Styling (Dark Obsidian filter in Dark Mode, Crisp Natural Tiles in Light Mode) */
+html.dark .obsidian-map .leaflet-tile-pane {
   filter: invert(92%) hue-rotate(155deg) brightness(90%) contrast(92%) saturate(80%);
 }
 
-/* Swiper Obsidian overrides */
+html.light .obsidian-map .leaflet-tile-pane {
+  filter: none;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--yt-bg-card) !important;
+  color: var(--yt-text-primary) !important;
+  border: 1px solid var(--yt-border) !important;
+}
+
+.leaflet-tooltip {
+  background: var(--yt-bg-card) !important;
+  color: var(--yt-text-primary) !important;
+  border: 1px solid var(--yt-border) !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18) !important;
+}
+
+.leaflet-bar a {
+  background-color: var(--yt-bg-card) !important;
+  color: var(--yt-text-primary) !important;
+  border-bottom-color: var(--yt-border) !important;
+}
+
+.leaflet-bar a:hover {
+  background-color: var(--yt-accent-soft) !important;
+  color: var(--yt-accent) !important;
+}
+
+/* Swiper Theme Overrides */
 .swiper-pagination-bullet {
-  background: #A1A9A3 !important;
-  opacity: 0.4 !important;
+  background: var(--yt-text-secondary) !important;
+  opacity: 0.45 !important;
 }
 .swiper-pagination-bullet-active {
-  background: #10B981 !important;
+  background: var(--yt-accent) !important;
   opacity: 1 !important;
 }
 
-/* Dark Leaflet map popup styling */
-.leaflet-popup-content-wrapper,
-.leaflet-popup-tip {
-  background: #19251F !important;
-  color: #F5F5F0 !important;
-  border: 1px solid #26362E !important;
-}
-
-/* Obsidian Scrollbar */
+/* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #080B0A;
+  background: var(--yt-bg-main);
 }
 ::-webkit-scrollbar-thumb {
-  background: #26362E;
+  background: var(--yt-border);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #10B981;
+  background: var(--yt-accent);
 }

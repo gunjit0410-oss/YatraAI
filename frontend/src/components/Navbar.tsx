@@ -10,8 +10,12 @@ import {
   User as UserIcon,
   LogOut,
   LogIn,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { FEATURES } from '../config/features';
+import { useTheme } from '../context/ThemeContext';
+import { YatraLogo } from './YatraLogo';
 
 interface NavbarProps {
   activeTab: string;
@@ -34,6 +38,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const { isDark, isLight, toggleTheme } = useTheme();
 
   const navItems = [
     { id: 'home', label: 'Home', icon: Compass },
@@ -43,31 +48,33 @@ export const Navbar: React.FC<NavbarProps> = ({
   ];
 
   return (
-    <nav className="sticky top-0 z-40 bg-[#111815]/95 backdrop-blur-xl border-b border-[#26362E] px-4 lg:px-8 py-3.5 shadow-lg shadow-black/40">
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
-        {/* Brand Logo */}
+    <nav
+      className="sticky top-0 z-40 backdrop-blur-xl border-b px-4 lg:px-8 py-3 transition-colors duration-250"
+      style={{
+        backgroundColor: 'var(--yt-bg-navbar-glass)',
+        borderColor: 'var(--yt-border)',
+        boxShadow: isLight
+          ? '0 4px 20px -6px rgba(31, 41, 55, 0.08)'
+          : '0 10px 25px -8px rgba(0, 0, 0, 0.45)',
+      }}
+    >
+      <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
+        {/* Brand Logo (Transparent vector emblem + adaptive wordmark) */}
         <button
+          type="button"
           onClick={() => setActiveTab('home')}
-          className="flex items-center gap-3 group focus:outline-none cursor-pointer"
+          className="flex items-center group focus:outline-none cursor-pointer py-0.5 pr-2"
+          aria-label="Yatra AI Home"
         >
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#047857] to-[#10B981] flex items-center justify-center shadow-lg shadow-[#10B981]/20 border border-[#34D399]/30 group-hover:scale-105 transition-transform">
-            <Compass className="w-5 h-5 text-[#F5F5F0] stroke-[2.2]" />
-          </div>
-          <div className="flex flex-col text-left">
-            <span className="text-xl font-black tracking-tight text-[#F5F5F0] flex items-center gap-1.5">
-              Yatra<span className="text-[#10B981]">AI</span>
-              <span className="text-[10px] font-extrabold uppercase bg-[#202D26] text-[#D4B779] border border-[#D4B779]/35 px-2 py-0.5 rounded-full tracking-wider">
-                Gold
-              </span>
-            </span>
-            <span className="text-[10px] font-semibold text-[#A1A9A3] tracking-wider uppercase">
-              Incredible India Travel OS
-            </span>
-          </div>
+          <YatraLogo variant="compact" className="group-hover:opacity-95 transition-opacity" />
         </button>
 
         {/* Desktop Nav Items */}
-        <div className="hidden md:flex items-center gap-1 bg-[#19251F] p-1.5 rounded-full border border-[#26362E]">
+        <div
+          className={`hidden md:flex items-center gap-1 p-1.5 rounded-full transition-colors ${
+            isLight ? 'bg-transparent border-transparent' : 'bg-[#19251F] border border-[#26362E]'
+          }`}
+        >
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -77,8 +84,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => setActiveTab(item.id)}
                 className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold transition-all duration-200 cursor-pointer ${
                   isActive
-                    ? 'bg-[#10B981] text-[#080B0A] shadow-md shadow-[#10B981]/25'
-                    : 'text-[#A1A9A3] hover:text-[#F5F5F0] hover:bg-[#202D26]'
+                    ? 'bg-[var(--yt-accent)] text-[var(--yt-text-on-accent)] shadow-md'
+                    : 'text-[var(--yt-text-secondary)] hover:text-[var(--yt-text-primary)] hover:bg-[var(--yt-accent-soft)]'
                 }`}
               >
                 <Icon className={`w-4 h-4 ${isActive ? 'stroke-[2.5]' : ''}`} />
@@ -88,15 +95,41 @@ export const Navbar: React.FC<NavbarProps> = ({
           })}
         </div>
 
-        {/* Action Buttons & Auth */}
-        <div className="hidden md:flex items-center gap-3">
+        {/* Desktop Action Buttons, Theme Switcher & Auth */}
+        <div className="hidden md:flex items-center gap-2.5">
+          {/* Theme Switcher Pill */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            title={isDark ? 'Switch to Light Mode (White & Orange)' : 'Switch to Dark Mode (Obsidian & Emerald)'}
+            data-testid="theme-toggle-btn"
+            className="flex items-center gap-1.5 bg-[var(--yt-bg-card)] hover:bg-[var(--yt-accent-soft)] border border-[var(--yt-border)] hover:border-[var(--yt-accent)] text-[var(--yt-text-primary)] px-3 py-2 rounded-full text-xs font-extrabold transition-all shadow-xs cursor-pointer"
+          >
+            {isDark ? (
+              <>
+                <Sun className="w-4 h-4 text-[#F97316]" />
+                <span className="hidden xl:inline">Light</span>
+              </>
+            ) : (
+              <>
+                <Moon className="w-4 h-4 text-[#F97316]" />
+                <span className="hidden xl:inline">Dark</span>
+              </>
+            )}
+          </button>
+
           {FEATURES.ENABLE_CHATBOT && (
             <button
               onClick={toggleChatbot}
-              className="flex items-center gap-2 bg-[#19251F] hover:bg-[#202D26] border border-[#26362E] hover:border-[#10B981]/60 text-[#34D399] px-4 py-2 rounded-full text-sm font-bold transition-all shadow-sm cursor-pointer"
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-full text-sm font-bold transition-all shadow-xs cursor-pointer border ${
+                isLight
+                  ? 'bg-[#EFF6FF] hover:bg-[#DBEAFE] border-[#BFDBFE] text-[#0369A1]'
+                  : 'bg-[var(--yt-bg-card)] hover:bg-[var(--yt-accent-soft)] border-[var(--yt-border)] hover:border-[var(--yt-accent)] text-[var(--yt-accent)]'
+              }`}
             >
-              <Bot className="w-4 h-4 text-[#D4B779]" />
-              AI Assistant
+              <Bot className={`w-4 h-4 ${isLight ? 'text-[#0284C7]' : 'text-[var(--yt-gold)]'}`} />
+              <span className="hidden lg:inline">AI Assistant</span>
             </button>
           )}
 
@@ -105,30 +138,30 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="relative">
               <button
                 onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                className="flex items-center gap-2 bg-[#19251F] border border-[#10B981]/40 text-[#F5F5F0] px-4 py-2 rounded-full text-sm font-bold shadow-xs hover:bg-[#202D26] transition-colors cursor-pointer"
+                className="flex items-center gap-2 bg-[var(--yt-bg-card)] border border-[var(--yt-accent)]/40 text-[var(--yt-text-primary)] px-4 py-2 rounded-full text-sm font-bold shadow-xs hover:bg-[var(--yt-accent-soft)] transition-colors cursor-pointer"
               >
-                <UserIcon className="w-4 h-4 text-[#D4B779]" />
+                <UserIcon className="w-4 h-4 text-[var(--yt-gold)]" />
                 <span>{user.username}</span>
               </button>
 
               {userDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-48 bg-[#19251F] border border-[#26362E] rounded-2xl shadow-2xl py-2 z-50 text-left">
+                <div className="absolute right-0 mt-2 w-48 bg-[var(--yt-bg-card)] border border-[var(--yt-border)] rounded-2xl shadow-2xl py-2 z-50 text-left">
                   <button
                     onClick={() => {
                       setActiveTab('saved');
                       setUserDropdownOpen(false);
                     }}
-                    className="w-full px-4 py-2 text-xs font-bold text-[#F5F5F0] hover:bg-[#202D26] flex items-center gap-2 cursor-pointer"
+                    className="w-full px-4 py-2 text-xs font-bold text-[var(--yt-text-primary)] hover:bg-[var(--yt-accent-soft)] flex items-center gap-2 cursor-pointer"
                   >
-                    <Bookmark className="w-4 h-4 text-[#10B981]" /> My Saved Trips
+                    <Bookmark className="w-4 h-4 text-[var(--yt-accent)]" /> My Saved Trips
                   </button>
-                  <div className="my-1 border-t border-[#26362E]" />
+                  <div className="my-1 border-t border-[var(--yt-border)]" />
                   <button
                     onClick={() => {
                       onLogout();
                       setUserDropdownOpen(false);
                     }}
-                    className="w-full px-4 py-2 text-xs font-bold text-rose-400 hover:bg-[#202D26] flex items-center gap-2 cursor-pointer"
+                    className="w-full px-4 py-2 text-xs font-bold text-[var(--yt-danger-text)] hover:bg-[var(--yt-accent-soft)] flex items-center gap-2 cursor-pointer"
                   >
                     <LogOut className="w-4 h-4" /> Logout
                   </button>
@@ -138,35 +171,50 @@ export const Navbar: React.FC<NavbarProps> = ({
           ) : showAuthButton ? (
             <button
               onClick={onOpenAuth}
-              className="flex items-center gap-2 bg-[#202D26] hover:bg-[#19251F] border border-[#26362E] hover:border-[#D4B779]/60 text-[#F5F5F0] font-bold px-5 py-2 rounded-full text-sm transition-all cursor-pointer"
+              className={`flex items-center gap-2 font-bold px-4 py-2 rounded-full text-sm transition-all cursor-pointer border ${
+                isLight
+                  ? 'bg-[#111827] hover:bg-[#1F2937] text-white border-[#111827] shadow-sm'
+                  : 'bg-[var(--yt-bg-surface)] hover:bg-[var(--yt-accent-soft)] border-[var(--yt-border)] hover:border-[var(--yt-accent)] text-[var(--yt-text-primary)]'
+              }`}
             >
-              <LogIn className="w-4 h-4 text-[#D4B779]" />
+              <LogIn className={`w-4 h-4 ${isLight ? 'text-[#F97316]' : 'text-[var(--yt-gold)]'}`} />
               Login / Register
             </button>
           ) : null}
 
           <button
             onClick={() => setActiveTab('planner')}
-            className="flex items-center gap-2 bg-[#10B981] hover:bg-[#34D399] text-[#080B0A] font-black px-5 py-2 rounded-full text-sm shadow-lg shadow-[#10B981]/20 transition-all hover:scale-105 cursor-pointer"
+            className="flex items-center gap-2 bg-[var(--yt-accent)] hover:bg-[var(--yt-accent-hover)] text-[var(--yt-text-on-accent)] font-black px-5 py-2 rounded-full text-sm shadow-lg transition-all hover:scale-105 cursor-pointer"
           >
             <Sparkles className="w-4 h-4 stroke-[2.5]" />
             Plan Trip
           </button>
         </div>
 
-        {/* Mobile Hamburger Toggle */}
-        <button
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          aria-label="Toggle Menu"
-          className="md:hidden p-2 text-[#F5F5F0] hover:text-[#34D399] rounded-xl bg-[#19251F] border border-[#26362E]"
-        >
-          {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
+        {/* Mobile Theme Switcher + Hamburger Toggle */}
+        <div className="md:hidden flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            className="p-2 rounded-xl bg-[var(--yt-bg-card)] border border-[var(--yt-border)] text-[var(--yt-accent)] cursor-pointer"
+          >
+            {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+          </button>
+
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label="Toggle Menu"
+            className="p-2 text-[var(--yt-text-primary)] hover:text-[var(--yt-accent)] rounded-xl bg-[var(--yt-bg-card)] border border-[var(--yt-border)]"
+          >
+            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden mt-3 pt-3 border-t border-[#26362E] flex flex-col gap-2">
+        <div className="md:hidden mt-3 pt-3 border-t border-[var(--yt-border)] flex flex-col gap-2">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -179,8 +227,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-left ${
                   isActive
-                    ? 'bg-[#10B981] text-[#080B0A]'
-                    : 'text-[#A1A9A3] hover:text-[#F5F5F0] hover:bg-[#19251F]'
+                    ? 'bg-[var(--yt-accent)] text-[var(--yt-text-on-accent)]'
+                    : 'text-[var(--yt-text-secondary)] hover:text-[var(--yt-text-primary)] hover:bg-[var(--yt-accent-soft)]'
                 }`}
               >
                 <Icon className="w-5 h-5" />
@@ -195,7 +243,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onLogout();
                 setMobileMenuOpen(false);
               }}
-              className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-rose-400 bg-[#19251F] border border-[#26362E]"
+              className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-[var(--yt-danger-text)] bg-[var(--yt-bg-card)] border border-[var(--yt-border)]"
             >
               <LogOut className="w-5 h-5" />
               Logout ({user.username})
@@ -206,9 +254,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onOpenAuth();
                 setMobileMenuOpen(false);
               }}
-              className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-[#F5F5F0] bg-[#19251F] border border-[#26362E]"
+              className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-[var(--yt-text-primary)] bg-[var(--yt-bg-card)] border border-[var(--yt-border)]"
             >
-              <LogIn className="w-5 h-5 text-[#D4B779]" />
+              <LogIn className="w-5 h-5 text-[var(--yt-gold)]" />
               Login / Register
             </button>
           ) : null}
@@ -219,9 +267,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 toggleChatbot();
                 setMobileMenuOpen(false);
               }}
-              className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-[#34D399] bg-[#19251F] border border-[#26362E]"
+              className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-[var(--yt-accent)] bg-[var(--yt-bg-card)] border border-[var(--yt-border)]"
             >
-              <Bot className="w-5 h-5 text-[#D4B779]" />
+              <Bot className="w-5 h-5 text-[var(--yt-gold)]" />
               AI Travel Assistant
             </button>
           )}

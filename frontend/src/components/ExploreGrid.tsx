@@ -155,13 +155,13 @@ export const ExploreGrid: React.FC<{
       {/* Header Panel */}
       <div className="glass-panel p-6 sm:p-8 rounded-3xl flex flex-col gap-6">
         <div>
-          <div className="inline-flex items-center gap-1.5 bg-[#202D26] text-[#D4B779] text-xs font-bold px-3 py-1 rounded-full border border-[#D4B779]/30 mb-2">
-            <Compass className="w-3.5 h-3.5 text-[#10B981]" /> Verified India Catalog
+          <div className="inline-flex items-center gap-1.5 bg-[var(--yt-accent-soft)] text-[var(--yt-gold)] text-xs font-bold px-3 py-1 rounded-full border border-[var(--yt-gold)]/30 mb-2">
+            <Compass className="w-3.5 h-3.5 text-[var(--yt-accent)]" /> Verified India Catalog
           </div>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#F5F5F0]">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[var(--yt-text-primary)]">
             {homeCollapsible ? 'Curated Indian Destinations' : 'Top Tourist Destinations'}
           </h1>
-          <p className="text-xs text-[#A1A9A3] font-semibold mt-1">
+          <p className="text-xs text-[var(--yt-text-secondary)] font-semibold mt-1">
             Showing {displayedPlaces.length} of {filteredPlaces.length} verified destinations
             {selectedState !== 'All' ? ` strictly inside ${selectedState}` : ' across India'}.
           </p>
@@ -170,13 +170,13 @@ export const ExploreGrid: React.FC<{
         {/* Search, State Selector & Gem Toggle */}
         <div className="flex flex-col sm:flex-row items-center gap-4">
           <div className="relative w-full sm:flex-grow">
-            <Search className="w-4 h-4 text-[#A1A9A3] absolute left-4 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[var(--yt-text-secondary)] absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by monument, city, or state (e.g. Chitrakote, Jaipur)..."
-              className="w-full bg-[#202D26] border border-[#26362E] rounded-2xl pl-11 pr-4 py-3 text-[#F5F5F0] placeholder-[#A1A9A3]/60 text-xs font-semibold focus:outline-none focus:border-[#10B981]"
+              className="w-full bg-[var(--yt-bg-surface)] border border-[var(--yt-border)] rounded-2xl pl-11 pr-4 py-3 text-[var(--yt-text-primary)] placeholder-[var(--yt-text-secondary)]/60 text-xs font-semibold focus:outline-none focus:border-[var(--yt-accent)]"
             />
           </div>
 
@@ -185,7 +185,7 @@ export const ExploreGrid: React.FC<{
               value={selectedState}
               onChange={(e) => setSelectedState(e.target.value)}
               aria-label="Filter by Indian State or Union Territory"
-              className="w-full sm:w-60 bg-[#202D26] border border-[#26362E] rounded-2xl px-4 py-3 text-[#F5F5F0] text-xs font-bold focus:outline-none focus:border-[#10B981] cursor-pointer"
+              className="w-full sm:w-60 bg-[var(--yt-bg-surface)] border border-[var(--yt-border)] rounded-2xl px-4 py-3 text-[var(--yt-text-primary)] text-xs font-bold focus:outline-none focus:border-[var(--yt-accent)] cursor-pointer"
             >
               <option value="All">All States &amp; UTs (India)</option>
               {INDIAN_STATES_AND_UTS.map((st) => (
@@ -201,8 +201,8 @@ export const ExploreGrid: React.FC<{
               onClick={() => setOnlyHiddenGems(!onlyHiddenGems)}
               className={`w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 rounded-2xl border text-xs font-extrabold transition-colors cursor-pointer ${
                 onlyHiddenGems
-                  ? 'bg-[#10B981] text-[#080B0A] border-[#10B981]'
-                  : 'bg-[#202D26] text-[#A1A9A3] border-[#26362E] hover:border-[#10B981]/50 hover:text-[#F5F5F0]'
+                  ? 'bg-[var(--yt-accent)] text-[var(--yt-text-on-accent)] border-[var(--yt-accent)]'
+                  : 'bg-[var(--yt-bg-surface)] text-[var(--yt-text-secondary)] border-[var(--yt-border)] hover:border-[var(--yt-accent)]/50 hover:text-[var(--yt-text-primary)]'
               }`}
             >
               <Gem className="w-4 h-4" />
@@ -212,15 +212,15 @@ export const ExploreGrid: React.FC<{
         </div>
 
         {/* Category Chips */}
-        <div className="flex flex-wrap gap-2 pt-3 border-t border-[#26362E]">
+        <div className="flex flex-wrap gap-2 pt-3 border-t border-[var(--yt-border)]">
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
               className={`text-xs px-4 py-2 rounded-full font-bold transition-colors border cursor-pointer ${
                 selectedCategory === cat
-                  ? 'bg-[#10B981] text-[#080B0A] border-[#10B981]'
-                  : 'bg-[#202D26] text-[#A1A9A3] border-[#26362E] hover:text-[#F5F5F0] hover:border-[#10B981]/50'
+                  ? 'bg-[var(--yt-accent)] text-[var(--yt-text-on-accent)] border-[var(--yt-accent)]'
+                  : 'bg-[var(--yt-bg-surface)] text-[var(--yt-text-secondary)] border-[var(--yt-border)] hover:text-[var(--yt-text-primary)] hover:border-[var(--yt-accent)]/50'
               }`}
             >
               {cat}
@@ -231,13 +231,13 @@ export const ExploreGrid: React.FC<{
 
       {/* Results Grid (Fixed-row consistent sizing) */}
       {loading || discovering ? (
-        <div className="py-20 text-center text-[#A1A9A3] text-sm font-semibold">
+        <div className="py-20 text-center text-[var(--yt-text-secondary)] text-sm font-semibold">
           {discovering
             ? `Discovering verified attractions in ${selectedState} via Places API...`
             : 'Loading destination catalog...'}
         </div>
       ) : displayedPlaces.length === 0 ? (
-        <div className="glass-panel p-12 rounded-3xl text-center text-[#A1A9A3] text-sm font-semibold">
+        <div className="glass-panel p-12 rounded-3xl text-center text-[var(--yt-text-secondary)] text-sm font-semibold">
           No verified destinations matched your filter criteria in {selectedState === 'All' ? 'India' : selectedState}.
         </div>
       ) : (
@@ -261,7 +261,7 @@ export const ExploreGrid: React.FC<{
               <button
                 type="button"
                 onClick={handleToggleShowMore}
-                className="inline-flex items-center gap-2 bg-[#10B981] hover:bg-[#34D399] text-[#080B0A] font-black px-8 py-3.5 rounded-2xl shadow-lg shadow-[#10B981]/20 text-sm transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 bg-[var(--yt-accent)] hover:bg-[var(--yt-accent-hover)] text-[var(--yt-text-on-accent)] font-black px-8 py-3.5 rounded-2xl shadow-lg text-sm transition-colors cursor-pointer"
               >
                 {isExpandedAllHome ? (
                   <>
@@ -278,7 +278,7 @@ export const ExploreGrid: React.FC<{
                 <button
                   type="button"
                   onClick={onExploreClick}
-                  className="inline-flex items-center gap-2 bg-[#202D26] hover:bg-[#19251F] text-[#F5F5F0] border border-[#26362E] hover:border-[#10B981] font-bold px-6 py-3.5 rounded-2xl text-sm transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 bg-[var(--yt-bg-card)] hover:bg-[var(--yt-accent-soft)] text-[var(--yt-text-primary)] border border-[var(--yt-border)] hover:border-[var(--yt-accent)] font-bold px-6 py-3.5 rounded-2xl text-sm transition-colors cursor-pointer"
                 >
                   Open Full Catalog ({filteredPlaces.length}) →
                 </button>
@@ -290,7 +290,7 @@ export const ExploreGrid: React.FC<{
             <div className="flex justify-center pt-4">
               <button
                 onClick={onExploreClick}
-                className="bg-[#10B981] hover:bg-[#34D399] text-[#080B0A] font-black px-8 py-3.5 rounded-2xl shadow-lg shadow-[#10B981]/20 text-sm transition-colors cursor-pointer"
+                className="bg-[var(--yt-accent)] hover:bg-[var(--yt-accent-hover)] text-[var(--yt-text-on-accent)] font-black px-8 py-3.5 rounded-2xl shadow-lg text-sm transition-colors cursor-pointer"
               >
                 Explore All {filteredPlaces.length} Destinations →
               </button>

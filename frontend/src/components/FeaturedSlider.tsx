@@ -28,13 +28,13 @@ export const FeaturedSlider: React.FC<FeaturedSliderProps> = ({
     <div className="max-w-7xl mx-auto px-4 lg:px-8 my-12 text-left relative">
       <div className="flex items-end justify-between mb-6">
         <div>
-          <div className="inline-flex items-center gap-1.5 bg-[#202D26] text-[#D4B779] text-xs font-bold px-3 py-1 rounded-full border border-[#D4B779]/30 mb-2">
-            <Sparkles className="w-3.5 h-3.5 text-[#10B981]" /> Featured Hotspots
+          <div className="inline-flex items-center gap-1.5 bg-[var(--yt-accent-soft)] text-[var(--yt-gold)] text-xs font-bold px-3 py-1 rounded-full border border-[var(--yt-gold)]/30 mb-2">
+            <Sparkles className="w-3.5 h-3.5 text-[var(--yt-accent)]" /> Featured Hotspots
           </div>
-          <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#F5F5F0]">
+          <h2 className="font-display text-3xl sm:text-4xl font-bold text-[var(--yt-text-primary)]">
             Trending Destinations Across India
           </h2>
-          <p className="text-xs text-[#A1A9A3] font-semibold mt-1">
+          <p className="text-xs text-[var(--yt-text-secondary)] font-semibold mt-1">
             Swipe or navigate to explore top-rated circuits and heritage icons
           </p>
         </div>
@@ -42,14 +42,14 @@ export const FeaturedSlider: React.FC<FeaturedSliderProps> = ({
         <div className="flex items-center gap-2">
           <button
             id="featured-prev"
-            className="w-10 h-10 rounded-full bg-[#19251F] hover:bg-[#202D26] text-[#F5F5F0] hover:text-[#34D399] border border-[#26362E] hover:border-[#10B981] flex items-center justify-center shadow-md transition-all cursor-pointer z-10"
+            className="w-10 h-10 rounded-full bg-[var(--yt-bg-card)] hover:bg-[var(--yt-accent-soft)] text-[var(--yt-text-primary)] hover:text-[var(--yt-accent)] border border-[var(--yt-border)] hover:border-[var(--yt-accent)] flex items-center justify-center shadow-md transition-all cursor-pointer z-10"
             aria-label="Previous Slide"
           >
             <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
           </button>
           <button
             id="featured-next"
-            className="w-10 h-10 rounded-full bg-[#19251F] hover:bg-[#202D26] text-[#F5F5F0] hover:text-[#34D399] border border-[#26362E] hover:border-[#10B981] flex items-center justify-center shadow-md transition-all cursor-pointer z-10"
+            className="w-10 h-10 rounded-full bg-[var(--yt-bg-card)] hover:bg-[var(--yt-accent-soft)] text-[var(--yt-text-primary)] hover:text-[var(--yt-accent)] border border-[var(--yt-border)] hover:border-[var(--yt-accent)] flex items-center justify-center shadow-md transition-all cursor-pointer z-10"
             aria-label="Next Slide"
           >
             <ChevronRight className="w-5 h-5 stroke-[2.5]" />

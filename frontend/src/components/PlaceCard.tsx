@@ -111,8 +111,8 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({
       onClick={() => onSelect && onSelect(place)}
       className="glass-card rounded-3xl overflow-hidden cursor-pointer flex flex-col h-full relative group select-none"
     >
-      {/* Fixed-Aspect Image Header (Prevents height jumps during image load) */}
-      <div className="relative h-52 w-full flex-shrink-0 overflow-hidden bg-[#111815]">
+      {/* Fixed-Aspect Image Header */}
+      <div className="relative h-52 w-full flex-shrink-0 overflow-hidden bg-[var(--yt-bg-secondary)]">
         <img
           src={displayImage}
           alt={place.name}
@@ -126,17 +126,17 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({
             }
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#080B0A]/90 via-transparent to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent pointer-events-none" />
 
         {/* Category Pill */}
-        <span className="absolute top-3.5 left-3.5 bg-[#111815]/90 backdrop-blur-md text-[#10B981] border border-[#26362E] text-[11px] font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-md">
+        <span className="absolute top-3.5 left-3.5 bg-[var(--yt-bg-card)]/95 backdrop-blur-md text-[var(--yt-accent)] border border-[var(--yt-border)] text-[11px] font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-md">
           {place.category}
         </span>
 
         {/* Hidden Gem Badge */}
         {FEATURES.ENABLE_HIDDEN_GEMS && place.is_hidden_gem && (
-          <span className="absolute top-3.5 right-14 bg-[#047857] text-[#F5F5F0] border border-[#10B981]/50 font-black text-[10px] px-2.5 py-1 rounded-full flex items-center gap-1 shadow-md">
-            <Gem className="w-3 h-3 text-[#D4B779]" />
+          <span className="absolute top-3.5 right-14 bg-[var(--yt-accent-deep)] text-white border border-white/25 font-black text-[10px] px-2.5 py-1 rounded-full flex items-center gap-1 shadow-md">
+            <Gem className="w-3 h-3 text-[#FDE68A]" />
             Gem
           </span>
         )}
@@ -146,18 +146,18 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({
           type="button"
           onClick={toggleFav}
           aria-label="Toggle Favourite"
-          className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-[#111815]/90 backdrop-blur-md border border-[#26362E] flex items-center justify-center shadow-md hover:border-[#10B981] active:scale-95 transition-colors z-10 cursor-pointer"
+          className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-[var(--yt-bg-card)]/95 backdrop-blur-md border border-[var(--yt-border)] flex items-center justify-center shadow-md hover:border-[var(--yt-accent)] active:scale-95 transition-colors z-10 cursor-pointer"
         >
           <Heart
             className={`w-4 h-4 transition-colors ${
-              fav ? 'fill-[#10B981] text-[#10B981]' : 'text-[#A1A9A3] hover:text-[#34D399]'
+              fav ? 'fill-[var(--yt-accent)] text-[var(--yt-accent)]' : 'text-[var(--yt-text-secondary)] hover:text-[var(--yt-accent)]'
             }`}
           />
         </button>
 
         {/* Rating Badge */}
-        <div className="absolute bottom-3 left-3.5 flex items-center gap-1 bg-[#111815]/90 border border-[#D4B779]/35 px-2.5 py-1 rounded-full text-xs font-extrabold text-[#D4B779]">
-          <Star className="w-3.5 h-3.5 fill-[#D4B779]" />
+        <div className="absolute bottom-3 left-3.5 flex items-center gap-1 bg-black/75 border border-white/20 px-2.5 py-1 rounded-full text-xs font-extrabold text-[#FDE68A]">
+          <Star className="w-3.5 h-3.5 fill-[#FBBF24] text-[#FBBF24]" />
           <span>{place.rating}</span>
         </div>
 
@@ -172,9 +172,9 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({
                   setShowLangMenu(!showLangMenu);
                 }}
                 aria-label="Select Narration Language"
-                className="bg-[#111815]/95 hover:bg-[#202D26] text-[#D4B779] font-black text-[10px] px-2 py-1 rounded-lg flex items-center gap-1 border border-[#26362E] shadow-md transition-colors cursor-pointer"
+                className="bg-[var(--yt-bg-card)]/95 hover:bg-[var(--yt-accent-soft)] text-[var(--yt-text-primary)] font-black text-[10px] px-2 py-1 rounded-lg flex items-center gap-1 border border-[var(--yt-border)] shadow-md transition-colors cursor-pointer"
               >
-                <Globe className="w-3 h-3 text-[#10B981]" />
+                <Globe className="w-3 h-3 text-[var(--yt-accent)]" />
                 <span>{narState.selectedLang.label}</span>
               </button>
 
@@ -184,21 +184,21 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({
                   onWheel={(e) => e.stopPropagation()}
                   onTouchMove={(e) => e.stopPropagation()}
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute bottom-full right-0 mb-1.5 w-32 max-h-44 overflow-y-auto overscroll-contain bg-[#19251F] border border-[#26362E] rounded-xl shadow-2xl py-1 z-30"
+                  className="absolute bottom-full right-0 mb-1.5 w-32 max-h-44 overflow-y-auto overscroll-contain bg-[var(--yt-bg-card)] border border-[var(--yt-border)] rounded-xl shadow-2xl py-1 z-30"
                 >
                   {SUPPORTED_NARRATION_LANGUAGES.map((lang) => (
                     <button
                       type="button"
                       key={lang.label}
                       onClick={(e) => handleSelectLang(e, lang)}
-                      className={`w-full text-left px-3 py-1.5 text-[11px] font-bold flex items-center justify-between hover:bg-[#202D26] transition-colors cursor-pointer ${
+                      className={`w-full text-left px-3 py-1.5 text-[11px] font-bold flex items-center justify-between hover:bg-[var(--yt-accent-soft)] transition-colors cursor-pointer ${
                         narState.selectedLang.langKey === lang.langKey
-                          ? 'text-[#10B981] bg-[#202D26]'
-                          : 'text-[#F5F5F0]'
+                          ? 'text-[var(--yt-accent)] bg-[var(--yt-accent-soft)]'
+                          : 'text-[var(--yt-text-primary)]'
                       }`}
                     >
                       <span>{lang.name}</span>
-                      <span className="text-[9px] text-[#A1A9A3]">{lang.label}</span>
+                      <span className="text-[9px] text-[var(--yt-text-secondary)]">{lang.label}</span>
                     </button>
                   ))}
                 </div>
@@ -212,8 +212,8 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({
                 isPlayingHere
                   ? 'bg-[#D4B779] text-[#080B0A] border-[#D4B779]'
                   : isPausedHere
-                  ? 'bg-[#047857] text-[#F5F5F0] border-[#10B981]'
-                  : 'bg-[#10B981] hover:bg-[#34D399] text-[#080B0A] border-[#10B981]'
+                  ? 'bg-[var(--yt-accent-deep)] text-white border-[var(--yt-accent)]'
+                  : 'bg-[var(--yt-accent)] hover:bg-[var(--yt-accent-hover)] text-[var(--yt-text-on-accent)] border-[var(--yt-accent)]'
               }`}
               title={`Audio guide in ${narState.selectedLang.name}`}
             >
@@ -223,11 +223,11 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({
                 </>
               ) : isPlayingHere ? (
                 <>
-                  <Pause className="w-2.5 h-2.5 fill-[#080B0A]" /> Pause
+                  <Pause className="w-2.5 h-2.5 fill-current" /> Pause
                 </>
               ) : isPausedHere ? (
                 <>
-                  <Play className="w-2.5 h-2.5 fill-[#F5F5F0]" /> Resume
+                  <Play className="w-2.5 h-2.5 fill-current" /> Resume
                 </>
               ) : (
                 <>
@@ -249,11 +249,11 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({
           </div>
         )}
 
-        {/* Fixed-position Error Banner Overlay inside Image Footer (zero card height shift) */}
+        {/* Fixed-position Error Banner Overlay */}
         {isErrorHere && narState.errorMessage && (
           <div
             onClick={(e) => e.stopPropagation()}
-            className="absolute inset-x-3 top-14 bg-[#080B0A]/92 border border-[#D4B779]/50 text-[#D4B779] px-2.5 py-1.5 rounded-xl text-[10px] font-bold shadow-lg line-clamp-2 z-20"
+            className="absolute inset-x-3 top-14 bg-[var(--yt-bg-card)]/95 border border-[var(--yt-accent)]/50 text-[var(--yt-accent)] px-2.5 py-1.5 rounded-xl text-[10px] font-bold shadow-lg line-clamp-2 z-20"
           >
             {narState.errorMessage}
           </div>
@@ -263,40 +263,40 @@ export const PlaceCard: React.FC<PlaceCardProps> = ({
       {/* Consistent Card Content Body */}
       <div className="p-5 flex flex-col flex-grow justify-between gap-3 text-left">
         <div className="flex flex-col gap-2">
-          <h3 className="text-base font-extrabold text-[#F5F5F0] group-hover:text-[#34D399] transition-colors line-clamp-1">
+          <h3 className="text-base font-extrabold text-[var(--yt-text-primary)] group-hover:text-[var(--yt-accent)] transition-colors line-clamp-1">
             {place.name}
           </h3>
-          <div className="flex items-center gap-1.5 text-xs text-[#A1A9A3] font-semibold">
-            <MapPin className="w-3.5 h-3.5 text-[#10B981] flex-shrink-0" />
+          <div className="flex items-center gap-1.5 text-xs text-[var(--yt-text-secondary)] font-semibold">
+            <MapPin className="w-3.5 h-3.5 text-[var(--yt-accent)] flex-shrink-0" />
             <span className="truncate">
               {place.city}, {place.state}
             </span>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 bg-[#202D26] border border-[#26362E] px-2.5 py-1 rounded-xl text-[11px] font-bold text-[#D4B779] w-fit max-w-full">
-            <Calendar className="w-3.5 h-3.5 text-[#10B981] flex-shrink-0" />
+          <div className="inline-flex items-center gap-1.5 bg-[var(--yt-accent-soft)] border border-[var(--yt-border)] px-2.5 py-1 rounded-xl text-[11px] font-bold text-[var(--yt-gold)] w-fit max-w-full">
+            <Calendar className="w-3.5 h-3.5 text-[var(--yt-accent)] flex-shrink-0" />
             <span className="truncate">Best Time: {place.best_time || 'October to March'}</span>
           </div>
 
-          <p className="text-xs text-[#A1A9A3] line-clamp-2 h-9 leading-relaxed font-medium overflow-hidden">
+          <p className="text-xs text-[var(--yt-text-secondary)] line-clamp-2 h-9 leading-relaxed font-medium overflow-hidden">
             {place.short_description || place.description}
           </p>
         </div>
 
         {/* Metadata Footer */}
-        <div className="pt-3 border-t border-[#26362E] flex items-center justify-between text-xs text-[#A1A9A3] font-semibold mt-auto">
+        <div className="pt-3 border-t border-[var(--yt-border)] flex items-center justify-between text-xs text-[var(--yt-text-secondary)] font-semibold mt-auto">
           <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1 text-[#10B981] font-bold">
+            <span className="flex items-center gap-1 text-[var(--yt-accent)] font-bold">
               <IndianRupee className="w-3.5 h-3.5" />
               {Math.round(place.estimated_cost)}
             </span>
-            <span className="flex items-center gap-1 text-[#D4B779] font-bold">
+            <span className="flex items-center gap-1 text-[var(--yt-gold)] font-bold">
               <Clock className="w-3.5 h-3.5" />
               {place.recommended_duration}h
             </span>
           </div>
 
-          <div className="flex items-center gap-1 text-[#34D399] font-extrabold">
+          <div className="flex items-center gap-1 text-[var(--yt-accent)] font-extrabold">
             <span className="text-[11px]">Details</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </div>

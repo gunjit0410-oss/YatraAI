@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { AlertTriangle } from 'lucide-react';
+import { useTheme } from '../context/ThemeContext';
 
 interface MapSpot {
   id: number;
@@ -24,6 +25,7 @@ interface RouteMapProps {
 
 export const RouteMap: React.FC<RouteMapProps> = ({ spots, startingPoint }) => {
   const [tileWarning, setTileWarning] = useState(false);
+  const { isLight } = useTheme();
 
   useEffect(() => {
     if (!spots || spots.length === 0) return;
@@ -42,7 +44,6 @@ export const RouteMap: React.FC<RouteMapProps> = ({ spots, startingPoint }) => {
       zoomControl: true,
     });
 
-    // Keyless ArcGIS/Esri World Street Map primary tiles + OpenStreetMap fallback
     const primaryOsm = L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
       {
@@ -72,13 +73,20 @@ export const RouteMap: React.FC<RouteMapProps> = ({ spots, startingPoint }) => {
     primaryOsm.on('tileload', () => setTileWarning(false));
     primaryOsm.addTo(map);
 
+    const accentColor = isLight ? '#F97316' : '#10B981';
+    const startColor = isLight ? '#EA580C' : '#D4B779';
+    const pinTextColor = isLight ? '#FFFFFF' : '#080B0A';
+    const popupTitleColor = isLight ? '#F97316' : '#34D399';
+    const popupSubColor = isLight ? '#6B7280' : '#A1A9A3';
+    const popupMainColor = isLight ? '#1F2937' : '#F5F5F0';
+
     const points: L.LatLngExpression[] = [];
 
     if (startingPoint && startingPoint.lat && startingPoint.lng) {
       points.push([startingPoint.lat, startingPoint.lng]);
       const startIcon = L.divIcon({
         className: 'custom-start-pin',
-        html: `<div style="background:#D4B779; color:#080B0A; padding:4px 10px; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:11px; border:2px solid #080B0A; box-shadow:0 4px 14px rgba(212,183,121,0.55); white-space:nowrap;">START</div>`,
+        html: `<div style="background:${startColor}; color:${pinTextColor}; padding:4px 10px; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:11px; border:2px solid #FFFFFF; box-shadow:0 4px 14px rgba(0,0,0,0.3); white-space:nowrap;">START</div>`,
         iconSize: [56, 26],
         iconAnchor: [28, 13],
       });
@@ -86,8 +94,8 @@ export const RouteMap: React.FC<RouteMapProps> = ({ spots, startingPoint }) => {
         .addTo(map)
         .bindPopup(`
           <div style="font-family: sans-serif; padding: 4px;">
-            <strong style="color: #F5F5F0; font-size: 13px;">Starting Point: ${startingPoint.name}</strong>
-            <div style="color: #A1A9A3; font-size: 11px; font-weight: 600; margin-top: 2px;">Origin State / UT</div>
+            <strong style="color: ${popupMainColor}; font-size: 13px;">Starting Point: ${startingPoint.name}</strong>
+            <div style="color: ${popupSubColor}; font-size: 11px; font-weight: 600; margin-top: 2px;">Origin State / UT</div>
           </div>
         `);
     }
@@ -100,7 +108,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({ spots, startingPoint }) => {
 
         const customIcon = L.divIcon({
           className: 'custom-map-pin',
-          html: `<div style="background:#10B981; color:#080B0A; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:13px; border:2px solid #080B0A; box-shadow:0 0 16px rgba(16,185,129,0.65);">${idx + 1}</div>`,
+          html: `<div style="background:${accentColor}; color:${pinTextColor}; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:13px; border:2px solid #FFFFFF; box-shadow:0 0 14px rgba(0,0,0,0.35);">${idx + 1}</div>`,
           iconSize: [32, 32],
           iconAnchor: [16, 16],
         });
@@ -109,8 +117,8 @@ export const RouteMap: React.FC<RouteMapProps> = ({ spots, startingPoint }) => {
           .addTo(map)
           .bindPopup(`
             <div style="font-family: sans-serif; padding: 4px;">
-              <strong style="color: #34D399; font-size: 13px;">Stop ${idx + 1}: ${spot.name}</strong>
-              <div style="color: #A1A9A3; font-size: 11px; font-weight: 600; margin-top: 2px;">${spot.city}</div>
+              <strong style="color: ${popupTitleColor}; font-size: 13px;">Stop ${idx + 1}: ${spot.name}</strong>
+              <div style="color: ${popupSubColor}; font-size: 11px; font-weight: 600; margin-top: 2px;">${spot.city}</div>
             </div>
           `);
       }
@@ -118,7 +126,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({ spots, startingPoint }) => {
 
     if (points.length > 1) {
       const polyline = L.polyline(points, {
-        color: '#10B981',
+        color: accentColor,
         weight: 4,
         opacity: 0.9,
         dashArray: '8, 8',
@@ -135,13 +143,13 @@ export const RouteMap: React.FC<RouteMapProps> = ({ spots, startingPoint }) => {
     return () => {
       map.remove();
     };
-  }, [spots, startingPoint]);
+  }, [spots, startingPoint, isLight]);
 
   return (
-    <div className="w-full h-[420px] rounded-3xl overflow-hidden border border-[#26362E] shadow-xl relative z-0 bg-[#080B0A] obsidian-map">
+    <div className="w-full h-[420px] rounded-3xl overflow-hidden border border-[var(--yt-border)] shadow-xl relative z-0 bg-[var(--yt-bg-secondary)] obsidian-map">
       <div id="leaflet-route-map-container" className="w-full h-full" />
       {tileWarning && (
-        <div className="absolute bottom-3 left-3 right-3 z-[400] bg-[#19251F]/95 border border-[#D4B779]/40 text-[#D4B779] px-3 py-2 rounded-xl text-[11px] font-bold flex items-center gap-2">
+        <div className="absolute bottom-3 left-3 right-3 z-[400] bg-[var(--yt-bg-card)]/95 border border-[var(--yt-gold)]/40 text-[var(--yt-gold)] px-3 py-2 rounded-xl text-[11px] font-bold flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
           <span>Map tiles offline — route polyline and stop coordinates remain interactive.</span>
         </div>

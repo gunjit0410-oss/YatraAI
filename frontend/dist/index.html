@@ -4,18 +4,30 @@
     <meta charset="UTF-8" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+    <link rel="alternate icon" type="image/png" href="/static/images/logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Yatra AI — Incredible India Travel Intelligence</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('yatra_theme');
+          var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+          document.documentElement.classList.remove('dark', 'light');
+          document.documentElement.classList.add(theme);
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="/static/assets/index-ClaVlb8m.js"></script>
-    <link rel="stylesheet" crossorigin href="/static/assets/index-BXXbUwLe.css">
+    <script type="module" crossorigin src="/static/assets/index-BV1_Huwp.js"></script>
+    <link rel="stylesheet" crossorigin href="/static/assets/index-RM2H8mza.css">
   </head>
-  <body class="bg-[#080B0A] text-[#F5F5F0]">
+  <body class="bg-[var(--yt-bg-main)] text-[var(--yt-text-primary)] transition-colors duration-300">
     <div id="root"></div>
   </body>
 </html>

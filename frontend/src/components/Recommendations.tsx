@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { Place } from './PlaceCard';
 import { getPlaceImage, buildPlaceFallbackImage } from '../utils/imageMapper';
+import { YatraLogo } from './YatraLogo';
 
 export interface RecommendedPlace extends Place {
   match_score: number;
@@ -60,36 +61,39 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 lg:px-8 py-8 flex flex-col gap-8 text-left relative">
-      {/* Meaningful Progress Loading Modal Overlay */}
+      {/* Meaningful Progress Loading Modal Overlay with New Logo */}
       {isGenerating && (
-        <div className="fixed inset-0 z-50 bg-[#080B0A]/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="glass-panel max-w-md w-full p-8 rounded-3xl flex flex-col items-center text-center gap-5 border border-[#10B981]/40 glow-emerald">
-            <div className="w-16 h-16 rounded-2xl bg-[#047857]/30 border border-[#10B981] flex items-center justify-center">
-              <Sparkles className="w-8 h-8 text-[#34D399] animate-spin" />
+        <div
+          className="fixed inset-0 z-50 backdrop-blur-md flex items-center justify-center p-4"
+          style={{ backgroundColor: 'var(--yt-modal-backdrop)' }}
+        >
+          <div className="glass-panel max-w-md w-full p-8 rounded-3xl flex flex-col items-center text-center gap-5 border border-[var(--yt-accent)]/40 glow-emerald">
+            <div className="w-18 h-18 rounded-2xl bg-[var(--yt-accent-soft)] border border-[var(--yt-accent)]/40 flex items-center justify-center animate-pulse">
+              <YatraLogo variant="icon" />
             </div>
             <div>
-              <h3 className="font-display text-2xl font-bold text-[#F5F5F0]">
+              <h3 className="font-display text-2xl font-bold text-[var(--yt-text-primary)]">
                 Crafting Your Journey
               </h3>
-              <p className="text-sm text-[#34D399] font-bold mt-2">
+              <p className="text-sm text-[var(--yt-accent)] font-bold mt-2">
                 {PROGRESS_STAGES[stageIdx]}
               </p>
             </div>
-            <div className="w-full flex flex-col gap-2 text-left bg-[#111815] p-4 rounded-2xl border border-[#26362E]">
+            <div className="w-full flex flex-col gap-2 text-left bg-[var(--yt-bg-secondary)] p-4 rounded-2xl border border-[var(--yt-border)]">
               {PROGRESS_STAGES.map((msg, idx) => (
                 <div
                   key={msg}
                   className={`flex items-center gap-2.5 text-xs font-semibold transition-colors ${
                     idx < stageIdx
-                      ? 'text-[#10B981]'
+                      ? 'text-[var(--yt-accent)]'
                       : idx === stageIdx
-                      ? 'text-[#F5F5F0]'
-                      : 'text-[#A1A9A3]/45'
+                      ? 'text-[var(--yt-text-primary)]'
+                      : 'text-[var(--yt-text-secondary)]/45'
                   }`}
                 >
                   <span
                     className={`w-2 h-2 rounded-full flex-shrink-0 ${
-                      idx <= stageIdx ? 'bg-[#10B981]' : 'bg-[#26362E]'
+                      idx <= stageIdx ? 'bg-[var(--yt-accent)]' : 'bg-[var(--yt-border)]'
                     }`}
                   />
                   <span>{msg}</span>
@@ -103,13 +107,13 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
       {/* Header Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-panel p-6 rounded-3xl">
         <div>
-          <div className="inline-flex items-center gap-1.5 bg-[#202D26] text-[#D4B779] text-xs font-extrabold px-3 py-1 rounded-full border border-[#D4B779]/30 mb-2">
-            <Sparkles className="w-3.5 h-3.5 text-[#10B981]" /> 3D Preference Matching Matrix
+          <div className="inline-flex items-center gap-1.5 bg-[var(--yt-accent-soft)] text-[var(--yt-gold)] text-xs font-extrabold px-3 py-1 rounded-full border border-[var(--yt-gold)]/30 mb-2">
+            <Sparkles className="w-3.5 h-3.5 text-[var(--yt-accent)]" /> 3D Preference Matching Matrix
           </div>
-          <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#F5F5F0]">
+          <h2 className="font-display text-3xl sm:text-4xl font-bold text-[var(--yt-text-primary)]">
             Recommended Tourist Spots
           </h2>
-          <p className="text-xs text-[#A1A9A3] font-semibold mt-1">
+          <p className="text-xs text-[var(--yt-text-secondary)] font-semibold mt-1">
             Select verified spots to include in your day-wise schedule, or go Back to adjust interests.
           </p>
         </div>
@@ -119,16 +123,16 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
             <button
               type="button"
               onClick={onBack}
-              className="flex items-center justify-center gap-2 bg-[#202D26] hover:bg-[#19251F] text-[#F5F5F0] border border-[#26362E] hover:border-[#D4B779] font-bold px-5 py-3.5 rounded-2xl text-sm transition-all cursor-pointer"
+              className="flex items-center justify-center gap-2 bg-[var(--yt-bg-surface)] hover:bg-[var(--yt-accent-soft)] text-[var(--yt-text-primary)] border border-[var(--yt-border)] hover:border-[var(--yt-gold)] font-bold px-5 py-3.5 rounded-2xl text-sm transition-all cursor-pointer"
             >
-              <ArrowLeft className="w-4 h-4 text-[#D4B779]" /> Back to Interests
+              <ArrowLeft className="w-4 h-4 text-[var(--yt-gold)]" /> Back to Interests
             </button>
           )}
 
           <button
             onClick={onGenerateItinerary}
             disabled={selectedPlaces.length === 0 || isGenerating}
-            className="flex items-center justify-center gap-2 bg-[#10B981] hover:bg-[#34D399] disabled:opacity-50 text-[#080B0A] font-black px-7 py-3.5 rounded-2xl shadow-lg shadow-[#10B981]/25 transition-all hover:scale-[1.03] cursor-pointer"
+            className="flex items-center justify-center gap-2 bg-[var(--yt-accent)] hover:bg-[var(--yt-accent-hover)] disabled:opacity-50 text-[var(--yt-text-on-accent)] font-black px-7 py-3.5 rounded-2xl shadow-lg transition-all hover:scale-[1.03] cursor-pointer"
           >
             {isGenerating ? (
               <span className="flex items-center gap-2">
@@ -145,29 +149,29 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
 
       {/* 3D Connected Matrix Constellation Preview */}
       {selectedPlaces.length > 0 && (
-        <div className="glass-panel p-5 rounded-3xl border border-[#26362E] bg-[#111815]/90 overflow-x-auto">
+        <div className="glass-panel p-5 rounded-3xl border border-[var(--yt-border)] overflow-x-auto">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-[11px] font-black uppercase tracking-wider text-[#D4B779] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#10B981]" /> Active 3D Trip Matrix Sequence
+            <span className="text-[11px] font-black uppercase tracking-wider text-[var(--yt-gold)] flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[var(--yt-accent)]" /> Active 3D Trip Matrix Sequence
             </span>
-            <span className="text-[11px] font-bold text-[#34D399]">
+            <span className="text-[11px] font-bold text-[var(--yt-accent)]">
               {selectedPlaces.length} Connected Nodes
             </span>
           </div>
           <div className="flex items-center gap-2 min-w-max">
             {selectedPlaces.map((node, nIdx) => (
               <React.Fragment key={node.id}>
-                <div className="bg-[#19251F] border border-[#10B981]/45 px-3.5 py-2 rounded-2xl shadow-lg flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-[#10B981] text-[#080B0A] text-[10px] font-black flex items-center justify-center">
+                <div className="bg-[var(--yt-bg-card)] border border-[var(--yt-accent)]/45 px-3.5 py-2 rounded-2xl shadow-sm flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-[var(--yt-accent)] text-[var(--yt-text-on-accent)] text-[10px] font-black flex items-center justify-center">
                     {nIdx + 1}
                   </span>
                   <div className="text-left">
-                    <p className="text-xs font-extrabold text-[#F5F5F0] leading-none">{node.name}</p>
-                    <p className="text-[10px] text-[#A1A9A3] font-semibold mt-0.5">{node.city}</p>
+                    <p className="text-xs font-extrabold text-[var(--yt-text-primary)] leading-none">{node.name}</p>
+                    <p className="text-[10px] text-[var(--yt-text-secondary)] font-semibold mt-0.5">{node.city}</p>
                   </div>
                 </div>
                 {nIdx < selectedPlaces.length - 1 && (
-                  <div className="w-7 h-0.5 bg-gradient-to-r from-[#10B981] to-[#D4B779] rounded-full flex-shrink-0" />
+                  <div className="w-7 h-0.5 bg-gradient-to-r from-[var(--yt-accent)] to-[var(--yt-gold)] rounded-full flex-shrink-0" />
                 )}
               </React.Fragment>
             ))}
@@ -177,16 +181,18 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
 
       {recommendations.length === 0 ? (
         <div className="glass-panel p-12 rounded-3xl text-center flex flex-col items-center gap-4">
-          <MapPin className="w-10 h-10 text-[#10B981]" />
-          <h3 className="font-display text-2xl font-bold text-[#F5F5F0]">No Matching Places Found</h3>
-          <p className="text-xs text-[#A1A9A3] font-semibold max-w-md">
+          <MapPin className="w-10 h-10 text-[var(--yt-accent)]" />
+          <h3 className="font-display text-2xl font-bold text-[var(--yt-text-primary)]">
+            No Matching Places Found
+          </h3>
+          <p className="text-xs text-[var(--yt-text-secondary)] font-semibold max-w-md">
             Try modifying your selected travel interests or destination state and generate your trip matrix again.
           </p>
           {onBack && (
             <button
               type="button"
               onClick={onBack}
-              className="flex items-center gap-2 bg-[#10B981] hover:bg-[#34D399] text-[#080B0A] font-black px-6 py-3 rounded-2xl text-sm shadow-md cursor-pointer"
+              className="flex items-center gap-2 bg-[var(--yt-accent)] hover:bg-[var(--yt-accent-hover)] text-[var(--yt-text-on-accent)] font-black px-6 py-3 rounded-2xl text-sm shadow-md cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" /> Back to Interest Selection
             </button>
@@ -205,10 +211,10 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: idx * 0.04 }}
                 className={`glass-card rounded-3xl overflow-hidden flex flex-col justify-between ${
-                  isSelected ? 'border-[#10B981] ring-2 ring-[#10B981]/30' : ''
+                  isSelected ? 'border-[var(--yt-accent)] ring-2 ring-[var(--yt-accent)]/30' : ''
                 }`}
               >
-                <div className="relative h-48 w-full overflow-hidden bg-[#111815]">
+                <div className="relative h-48 w-full overflow-hidden bg-[var(--yt-bg-secondary)]">
                   <img
                     src={displayImg}
                     alt={spot.name}
@@ -221,10 +227,10 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
                       }
                     }}
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#080B0A]/85 via-transparent to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />
 
-                  <div className="absolute top-4 left-4 bg-[#111815]/90 border border-[#D4B779]/35 backdrop-blur-md px-3 py-1 rounded-full text-xs font-black text-[#D4B779] shadow-sm flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-[#10B981]" />
+                  <div className="absolute top-4 left-4 bg-[var(--yt-bg-card)]/95 border border-[var(--yt-border)] backdrop-blur-md px-3 py-1 rounded-full text-xs font-black text-[var(--yt-gold)] shadow-sm flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[var(--yt-accent)]" />
                     {Math.round(spot.match_percentage || 85)}% Match
                   </div>
 
@@ -233,8 +239,8 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
                     aria-label={isSelected ? `Deselect ${spot.name}` : `Select ${spot.name}`}
                     className={`absolute top-4 right-4 w-9 h-9 rounded-full flex items-center justify-center font-bold transition-all shadow-md cursor-pointer ${
                       isSelected
-                        ? 'bg-[#10B981] text-[#080B0A] scale-110'
-                        : 'bg-[#111815]/90 text-[#F5F5F0] border border-[#26362E] hover:border-[#10B981]'
+                        ? 'bg-[var(--yt-accent)] text-[var(--yt-text-on-accent)] scale-110'
+                        : 'bg-[var(--yt-bg-card)]/95 text-[var(--yt-text-primary)] border border-[var(--yt-border)] hover:border-[var(--yt-accent)]'
                     }`}
                   >
                     {isSelected ? <Check className="w-5 h-5 stroke-[3]" /> : <Plus className="w-5 h-5" />}
@@ -244,19 +250,19 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
                 <div className="p-5 flex flex-col gap-3 flex-grow justify-between">
                   <div>
                     <div className="flex justify-between items-start gap-2">
-                      <h3 className="text-base font-extrabold text-[#F5F5F0] line-clamp-1">
+                      <h3 className="text-base font-extrabold text-[var(--yt-text-primary)] line-clamp-1">
                         {spot.name}
                       </h3>
-                      <span className="text-xs font-bold text-[#D4B779] flex items-center gap-1 bg-[#202D26] px-2 py-0.5 rounded-lg border border-[#D4B779]/30">
-                        <Star className="w-3 h-3 fill-[#D4B779]" /> {spot.rating}
+                      <span className="text-xs font-bold text-[var(--yt-gold)] flex items-center gap-1 bg-[var(--yt-accent-soft)] px-2 py-0.5 rounded-lg border border-[var(--yt-border)]">
+                        <Star className="w-3 h-3 fill-current" /> {spot.rating}
                       </span>
                     </div>
 
-                    <p className="text-xs text-[#A1A9A3] font-bold flex items-center gap-1 mt-1">
-                      <MapPin className="w-3.5 h-3.5 text-[#10B981]" /> {spot.city}, {spot.state}
+                    <p className="text-xs text-[var(--yt-text-secondary)] font-bold flex items-center gap-1 mt-1">
+                      <MapPin className="w-3.5 h-3.5 text-[var(--yt-accent)]" /> {spot.city}, {spot.state}
                     </p>
 
-                    <p className="text-xs text-[#A1A9A3] mt-2 line-clamp-2 leading-relaxed font-medium">
+                    <p className="text-xs text-[var(--yt-text-secondary)] mt-2 line-clamp-2 leading-relaxed font-medium">
                       {spot.short_description || spot.description}
                     </p>
 
@@ -265,7 +271,7 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
                         {spot.rationales.map((rat, rIdx) => (
                           <span
                             key={rIdx}
-                            className="text-[10px] font-bold bg-[#202D26] text-[#34D399] border border-[#10B981]/25 px-2 py-0.5 rounded-full"
+                            className="text-[10px] font-bold bg-[var(--yt-accent-soft)] text-[var(--yt-accent)] border border-[var(--yt-accent)]/25 px-2 py-0.5 rounded-full"
                           >
                             ✓ {rat}
                           </span>
@@ -274,11 +280,11 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between pt-3 border-t border-[#26362E] text-xs font-semibold">
-                    <span className="flex items-center gap-1 text-[#10B981] font-bold">
+                  <div className="flex items-center justify-between pt-3 border-t border-[var(--yt-border)] text-xs font-semibold">
+                    <span className="flex items-center gap-1 text-[var(--yt-accent)] font-bold">
                       <IndianRupee className="w-3.5 h-3.5" /> ₹{Math.round(spot.estimated_cost)}
                     </span>
-                    <span className="flex items-center gap-1 text-[#D4B779] font-bold">
+                    <span className="flex items-center gap-1 text-[var(--yt-gold)] font-bold">
                       <Clock className="w-3.5 h-3.5" /> {spot.recommended_duration} hrs
                     </span>
                   </div>

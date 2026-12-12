@@ -18,6 +18,7 @@ import {
 import { buildPlaceFallbackImage, getPlaceImage } from '../utils/imageMapper';
 import type { Place } from './PlaceCard';
 import { Earth3D } from './Earth3D';
+import { useTheme } from '../context/ThemeContext';
 
 interface HeroProps {
   onPlanTripClick: () => void;
@@ -36,8 +37,8 @@ const CATEGORY_CHIPS = [
 ];
 
 const VERIFIED_INITIAL_STREAM = [
-  { name: 'Dal Lake', location: 'Srinagar, Jammu and Kashmir', tag: 'Scenic', rating: '4.9', bestTime: 'April to October', image: '/static/images/places/dallake.jpg' },
-  { name: 'Kedarnath', location: 'Kedarnath, Uttarakhand', tag: 'Spiritual', rating: '4.9', bestTime: 'May to June & Sep to Oct', image: '/static/images/places/kedarnath.jpg' },
+  { name: 'Dal Lake', location: 'Srinagar, Jammu & Kashmir', tag: 'Scenic', rating: '4.9', bestTime: 'April to October', image: '/static/images/places/dallake.jpg' },
+  { name: 'Kedarnath Temple', location: 'Uttarakhand', tag: 'Spiritual', rating: '4.9', bestTime: 'May to June & Sep to Oct', image: '/static/images/places/kedarnath.jpg' },
   { name: 'Mehrangarh Fort', location: 'Jodhpur, Rajasthan', tag: 'Heritage', rating: '4.9', bestTime: 'October to March', image: '/static/images/places/mehrangarh.jpg' },
   { name: 'Kashi Vishwanath', location: 'Varanasi, Uttar Pradesh', tag: 'Sacred', rating: '4.9', bestTime: 'October to March', image: '/static/images/places/kashi.jpg' },
   { name: 'Ajanta Caves', location: 'Aurangabad, Maharashtra', tag: 'Ancient', rating: '4.9', bestTime: 'October to March', image: '/static/images/places/ajanta.jpg' },
@@ -48,6 +49,7 @@ const VERIFIED_INITIAL_STREAM = [
 
 export const Hero: React.FC<HeroProps> = ({ onPlanTripClick, onExploreClick, places = [] }) => {
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
+  const { isLight } = useTheme();
 
   const dynamicStream = places
     .filter((p) => p.image_url && !p.image_url.includes('unsplash.com'))
@@ -62,7 +64,13 @@ export const Hero: React.FC<HeroProps> = ({ onPlanTripClick, onExploreClick, pla
     }));
 
   const row1Base = dynamicStream.length >= 6 ? dynamicStream.slice(0, 6) : VERIFIED_INITIAL_STREAM.slice(0, 4);
+  const row2Base =
+    dynamicStream.length >= 12
+      ? dynamicStream.slice(6, 12)
+      : VERIFIED_INITIAL_STREAM.slice(4, 8);
+
   const row1Items = [...row1Base, ...row1Base, ...row1Base];
+  const row2Items = [...row2Base, ...row2Base, ...row2Base];
 
   const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -71,13 +79,188 @@ export const Hero: React.FC<HeroProps> = ({ onPlanTripClick, onExploreClick, pla
     setParallax({ x: dx, y: dy });
   };
 
+  /* =========================================================================
+   * LIGHT THEME HERO (Video-Matched Floating Card + Dual-Row Photo Stream Wall)
+   * ========================================================================= */
+  if (isLight) {
+    return (
+      <section className="relative py-12 lg:py-16 overflow-hidden bg-gradient-to-b from-[#FFFFFF] via-[#F8F9FA] to-[#FFFFFF] border-b border-[#E5E7EB] text-[#1F2937] min-h-[82vh] flex items-center justify-center">
+        {/* Background Dual-Row Continuous Moving Destination Stream Wall */}
+        <div className="absolute inset-0 flex flex-col justify-center gap-5 pointer-events-none select-none overflow-hidden py-6 opacity-80">
+          {/* Row 1 scrolling left */}
+          <div className="flex w-max">
+            <motion.div
+              animate={{ x: ['0%', '-33.333%'] }}
+              transition={{ repeat: Infinity, ease: 'linear', duration: 48 }}
+              className="flex gap-5 px-4"
+            >
+              {row1Items.map((item, idx) => (
+                <div
+                  key={`light-row1-${idx}`}
+                  className="w-60 h-44 rounded-2xl overflow-hidden relative flex-shrink-0 border border-[#E5E7EB] shadow-md bg-white"
+                >
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      const img = e.target as HTMLImageElement;
+                      if (!img.dataset.fallbackApplied) {
+                        img.dataset.fallbackApplied = '1';
+                        img.src = buildPlaceFallbackImage(item.name, item.location, '', item.tag);
+                      }
+                    }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                  <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2 text-left">
+                    <div className="min-w-0">
+                      <h4 className="text-xs font-extrabold text-white truncate">{item.name}</h4>
+                      <p className="text-[10px] text-white/80 truncate">{item.location}</p>
+                    </div>
+                    <span className="bg-[#F97316] text-white text-[10px] font-black px-1.5 py-0.5 rounded flex-shrink-0">
+                      {item.rating}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </motion.div>
+          </div>
+
+          {/* Row 2 scrolling opposite direction */}
+          <div className="flex w-max">
+            <motion.div
+              animate={{ x: ['-33.333%', '0%'] }}
+              transition={{ repeat: Infinity, ease: 'linear', duration: 54 }}
+              className="flex gap-5 px-4"
+            >
+              {row2Items.map((item, idx) => (
+                <div
+                  key={`light-row2-${idx}`}
+                  className="w-60 h-44 rounded-2xl overflow-hidden relative flex-shrink-0 border border-[#E5E7EB] shadow-md bg-white"
+                >
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      const img = e.target as HTMLImageElement;
+                      if (!img.dataset.fallbackApplied) {
+                        img.dataset.fallbackApplied = '1';
+                        img.src = buildPlaceFallbackImage(item.name, item.location, '', item.tag);
+                      }
+                    }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                  <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2 text-left">
+                    <div className="min-w-0">
+                      <h4 className="text-xs font-extrabold text-white truncate">{item.name}</h4>
+                      <p className="text-[10px] text-white/80 truncate">{item.location}</p>
+                    </div>
+                    <span className="bg-[#F97316] text-white text-[10px] font-black px-1.5 py-0.5 rounded flex-shrink-0">
+                      {item.rating}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </motion.div>
+          </div>
+        </div>
+
+        {/* Soft Central Backdrop Veil for Crisp Readability */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              'radial-gradient(ellipse 74% 86% at 50% 50%, rgba(255,255,255,0.88) 42%, rgba(255,255,255,0.35) 82%, rgba(248,249,250,0.68) 100%)',
+          }}
+        />
+
+        {/* Central White Card Matching Exact Dark-Theme Hero Size, Layout & Content ("Discover the Soul of Incredible India") */}
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10 w-full">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="bg-white/95 backdrop-blur-md p-7 sm:p-11 rounded-3xl border border-[#E5E7EB] shadow-[0_24px_60px_-15px_rgba(31,41,55,0.16)] flex flex-col gap-6"
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-8 text-center lg:text-left flex flex-col items-center lg:items-start gap-5">
+                <div className="inline-flex items-center gap-2 bg-[#FFF1E6] border border-[#FED7AA] text-[#EA580C] px-4 py-1.5 rounded-full text-xs font-extrabold tracking-widest uppercase">
+                  <Sparkles className="w-3.5 h-3.5 text-[#F97316]" />
+                  <span>Curated Indian Expeditions • Heritage Edition</span>
+                </div>
+
+                <h1 className="font-display text-4xl sm:text-6xl font-bold tracking-tight text-[#1F2937] leading-[1.06]">
+                  Discover the Soul of <br />
+                  <span className="text-gradient-emerald italic">Incredible India</span>
+                </h1>
+
+                <p className="text-sm sm:text-base text-[#6B7280] font-medium max-w-2xl leading-relaxed">
+                  State-verified destinations, place-authentic photography, seasonal timing guides, day-wise AI itineraries, and nearby economical stays tailored to your departure state.
+                </p>
+
+                {/* Action CTAs */}
+                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-1">
+                  <button
+                    onClick={onPlanTripClick}
+                    className="flex items-center gap-3 bg-[#F97316] hover:bg-[#EA580C] text-white font-black px-8 py-4 rounded-2xl shadow-xl shadow-[#F97316]/25 text-sm sm:text-base transition-all hover:scale-[1.03] active:scale-95 cursor-pointer"
+                  >
+                    <Sparkles className="w-5 h-5 stroke-[2.3]" />
+                    Plan My Trip Now
+                    <ArrowRight className="w-5 h-5 stroke-[2.3]" />
+                  </button>
+
+                  <button
+                    onClick={() => onExploreClick()}
+                    className="flex items-center gap-2 bg-[#F8F9FA] hover:bg-[#FFF1E6] text-[#1F2937] border border-[#E5E7EB] hover:border-[#F97316] px-7 py-4 rounded-2xl font-bold text-sm sm:text-base transition-all cursor-pointer"
+                  >
+                    <Compass className="w-5 h-5 text-[#F97316]" />
+                    Explore Destinations
+                  </button>
+                </div>
+              </div>
+
+              {/* Interactive 3D Rotating Globe Column */}
+              <div className="lg:col-span-4 flex flex-col items-center justify-center gap-3">
+                <Earth3D />
+                <div className="inline-flex items-center gap-2 bg-[#F8F9FA] border border-[#E5E7EB] px-3 py-1.5 rounded-full text-[11px] font-bold text-[#6B7280]">
+                  <MapPin className="w-3.5 h-3.5 text-[#F97316]" />
+                  Interactive Route &amp; Seasonal Matrix
+                </div>
+              </div>
+            </div>
+
+            {/* Category Quick Filter Chips */}
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-4 border-t border-[#E5E7EB] w-full">
+              {CATEGORY_CHIPS.map((chip) => {
+                const Icon = chip.icon;
+                return (
+                  <button
+                    key={chip.name}
+                    onClick={() => onExploreClick(chip.name)}
+                    className="inline-flex items-center gap-1.5 bg-[#F8F9FA] hover:bg-[#FFF1E6] text-[#6B7280] hover:text-[#EA580C] border border-[#E5E7EB] hover:border-[#F97316]/50 px-3.5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer"
+                  >
+                    <Icon className="w-3.5 h-3.5 text-[#F97316]" />
+                    {chip.name}
+                  </button>
+                );
+              })}
+            </div>
+          </motion.div>
+        </div>
+      </section>
+    );
+  }
+
+  /* =========================================================================
+   * DARK THEME HERO (Preserved Obsidian & Emerald Experience)
+   * ========================================================================= */
   return (
     <section
       onMouseMove={handleMouseMove}
       onMouseLeave={() => setParallax({ x: 0, y: 0 })}
       className="relative py-16 lg:py-24 overflow-hidden bg-[#080B0A] border-b border-[#26362E] text-[#F5F5F0] min-h-[82vh] flex flex-col justify-center"
     >
-      {/* Subtle 3D Parallax Backdrop Photograph + Obsidian Vignette */}
       <div
         className="absolute inset-0 pointer-events-none transition-transform duration-300 ease-out"
         style={{
@@ -98,7 +281,6 @@ export const Hero: React.FC<HeroProps> = ({ onPlanTripClick, onExploreClick, pla
         />
       </div>
 
-      {/* Central Hero Content + 3D Rotating India Globe */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10 w-full">
         <motion.div
           initial={{ opacity: 0, y: 18 }}
@@ -122,7 +304,6 @@ export const Hero: React.FC<HeroProps> = ({ onPlanTripClick, onExploreClick, pla
                 State-verified destinations, place-authentic photography, seasonal timing guides, day-wise AI itineraries, and nearby economical stays tailored to your departure state.
               </p>
 
-              {/* Action CTAs */}
               <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-1">
                 <button
                   onClick={onPlanTripClick}
@@ -143,7 +324,6 @@ export const Hero: React.FC<HeroProps> = ({ onPlanTripClick, onExploreClick, pla
               </div>
             </div>
 
-            {/* Interactive 3D Rotating Globe Column */}
             <div className="lg:col-span-4 flex flex-col items-center justify-center gap-3">
               <Earth3D />
               <div className="inline-flex items-center gap-2 bg-[#111815] border border-[#26362E] px-3 py-1.5 rounded-full text-[11px] font-bold text-[#A1A9A3]">
@@ -153,7 +333,6 @@ export const Hero: React.FC<HeroProps> = ({ onPlanTripClick, onExploreClick, pla
             </div>
           </div>
 
-          {/* Category Quick Filter Chips */}
           <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-4 border-t border-[#26362E] w-full">
             {CATEGORY_CHIPS.map((chip) => {
               const Icon = chip.icon;
@@ -172,7 +351,6 @@ export const Hero: React.FC<HeroProps> = ({ onPlanTripClick, onExploreClick, pla
         </motion.div>
       </div>
 
-      {/* Verified Destination Strip with Best Months */}
       <div className="relative z-10 mt-10 overflow-hidden">
         <div className="flex w-max">
           <motion.div

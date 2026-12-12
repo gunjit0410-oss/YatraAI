@@ -354,7 +354,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#080B0A] text-[#F5F5F0] flex flex-col font-sans selection:bg-[#10B981] selection:text-[#080B0A] relative">
+    <div className="min-h-screen bg-[var(--yt-bg-main)] text-[var(--yt-text-primary)] flex flex-col font-sans selection:bg-[var(--yt-accent)] selection:text-[var(--yt-text-on-accent)] relative transition-colors duration-250">
       <AmbientBackground />
 
       <Navbar
@@ -453,14 +453,14 @@ export function App() {
                   isLoading={loadingRecommendations}
                 />
                 {!user.isAuthenticated && authGateTriggered && (
-                  <div className="max-w-3xl mx-auto mt-6 p-4 rounded-2xl bg-[#19251F] border border-[#10B981]/40 flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <p className="text-xs font-bold text-[#F5F5F0] mb-0">
+                  <div className="max-w-3xl mx-auto mt-6 p-4 rounded-2xl bg-[var(--yt-bg-card)] border border-[var(--yt-accent)]/40 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-md">
+                    <p className="text-xs font-bold text-[var(--yt-text-primary)] mb-0">
                       Sign in or register to view your generated 3D Trip Matrix — all selected states and interests are preserved.
                     </p>
                     <button
                       type="button"
                       onClick={() => setAuthModalOpen(true)}
-                      className="bg-[#10B981] hover:bg-[#34D399] text-[#080B0A] font-black px-5 py-2 rounded-xl text-xs cursor-pointer flex-shrink-0"
+                      className="bg-[var(--yt-accent)] hover:bg-[var(--yt-accent-hover)] text-[var(--yt-text-on-accent)] font-black px-5 py-2 rounded-xl text-xs cursor-pointer flex-shrink-0"
                     >
                       Login / Register
                     </button>

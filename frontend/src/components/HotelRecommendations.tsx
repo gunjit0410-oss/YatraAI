@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Hotel, Star, MapPin, ExternalLink, Navigation, Sparkles } from 'lucide-react';
+import { useTheme } from '../context/ThemeContext';
 
 interface HotelItem {
   name: string;
@@ -35,6 +36,7 @@ export const HotelRecommendations: React.FC<HotelRecommendationsProps> = ({
   longitude,
   maxBudget,
 }) => {
+  const { isLight } = useTheme();
   const [hotels, setHotels] = useState<HotelItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string>('');
@@ -80,26 +82,26 @@ export const HotelRecommendations: React.FC<HotelRecommendationsProps> = ({
   }, [isOpen, latitude, longitude, spotName, sortBy, radiusKm, maxBudget]);
 
   return (
-    <div className="mt-3 border-t border-[#26362E] pt-3 text-left">
+    <div className="mt-3 border-t border-[var(--yt-border)] pt-3 text-left">
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between bg-[#202D26] hover:bg-[#19251F] text-[#F5F5F0] px-4 py-2.5 rounded-2xl border border-[#26362E] hover:border-[#10B981] text-xs font-bold transition-all cursor-pointer"
+        className="w-full flex items-center justify-between bg-[var(--yt-bg-card)] hover:bg-[var(--yt-accent-soft)] text-[var(--yt-text-primary)] px-4 py-2.5 rounded-2xl border border-[var(--yt-border)] hover:border-[var(--yt-accent)] text-xs font-bold transition-all cursor-pointer"
       >
         <span className="flex items-center gap-2">
-          <Hotel className="w-4 h-4 text-[#D4B779]" />
+          <Hotel className="w-4 h-4 text-[var(--yt-gold)]" />
           Nearby Economic Stays &amp; Hostels (Near {spotName})
         </span>
-        <span className="text-[11px] font-extrabold text-[#34D399]">
+        <span className="text-[11px] font-extrabold text-[var(--yt-accent)]">
           {isOpen ? '▲ Hide Stays' : '▼ View Stays'}
         </span>
       </button>
 
       {isOpen && (
-        <div className="mt-3 bg-[#111815] p-4 rounded-2xl border border-[#26362E] flex flex-col gap-3">
+        <div className="mt-3 bg-[var(--yt-bg-card)] p-4 rounded-2xl border border-[var(--yt-border)] flex flex-col gap-3">
           <div className="flex flex-wrap justify-between items-center gap-2 text-xs">
-            <span className="text-[#F5F5F0] font-bold flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#10B981]" />
+            <span className="text-[var(--yt-text-primary)] font-bold flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[var(--yt-accent)]" />
               Real Nearby Stays Within {radiusKm} km
             </span>
             <div className="flex flex-wrap items-center gap-2">
@@ -107,7 +109,7 @@ export const HotelRecommendations: React.FC<HotelRecommendationsProps> = ({
                 value={radiusKm}
                 onChange={(e) => setRadiusKm(Number(e.target.value))}
                 aria-label="Search Radius"
-                className="bg-[#202D26] text-[#F5F5F0] border border-[#26362E] rounded-lg px-2 py-1 text-[11px] font-bold focus:outline-none focus:border-[#10B981]"
+                className="bg-[var(--yt-bg-surface)] text-[var(--yt-text-primary)] border border-[var(--yt-border)] rounded-lg px-2 py-1 text-[11px] font-bold focus:outline-none focus:border-[var(--yt-accent)]"
               >
                 <option value={3}>Within 3 km</option>
                 <option value={5}>Within 5 km</option>
@@ -118,7 +120,7 @@ export const HotelRecommendations: React.FC<HotelRecommendationsProps> = ({
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
                 aria-label="Sort Stays By"
-                className="bg-[#202D26] text-[#F5F5F0] border border-[#26362E] rounded-lg px-2 py-1 text-[11px] font-bold focus:outline-none focus:border-[#10B981]"
+                className="bg-[var(--yt-bg-surface)] text-[var(--yt-text-primary)] border border-[var(--yt-border)] rounded-lg px-2 py-1 text-[11px] font-bold focus:outline-none focus:border-[var(--yt-accent)]"
               >
                 <option value="relevance">Best Value + Near</option>
                 <option value="distance">Nearest</option>
@@ -129,15 +131,15 @@ export const HotelRecommendations: React.FC<HotelRecommendationsProps> = ({
           </div>
 
           {loading ? (
-            <div className="py-6 text-center text-[#A1A9A3] text-xs font-semibold animate-pulse">
+            <div className="py-6 text-center text-[var(--yt-text-secondary)] text-xs font-semibold animate-pulse">
               Finding nearby stays near {spotName}...
             </div>
           ) : errorMsg ? (
-            <div className="py-4 text-center text-rose-300 text-xs font-semibold">
+            <div className="py-4 text-center text-[var(--yt-danger-text)] text-xs font-semibold">
               {errorMsg}
             </div>
           ) : hotels.length === 0 ? (
-            <div className="py-5 text-center text-[#A1A9A3] text-xs font-semibold flex flex-col items-center gap-2">
+            <div className="py-5 text-center text-[var(--yt-text-secondary)] text-xs font-semibold flex flex-col items-center gap-2">
               <p>
                 No verified budget stays were mapped within {radiusKm} km of {spotName}.
               </p>
@@ -145,7 +147,7 @@ export const HotelRecommendations: React.FC<HotelRecommendationsProps> = ({
                 <button
                   type="button"
                   onClick={() => setRadiusKm(10)}
-                  className="px-4 py-1.5 rounded-xl bg-[#10B981] text-[#080B0A] font-black text-[11px] cursor-pointer"
+                  className="px-4 py-1.5 rounded-xl bg-[var(--yt-accent)] text-[var(--yt-text-on-accent)] font-black text-[11px] cursor-pointer"
                 >
                   Expand Search Radius to 10 km
                 </button>
@@ -156,31 +158,31 @@ export const HotelRecommendations: React.FC<HotelRecommendationsProps> = ({
               {hotels.map((h, i) => (
                 <div
                   key={i}
-                  className="bg-[#19251F] p-3.5 rounded-xl border border-[#26362E] flex flex-col justify-between text-left gap-2 hover:border-[#10B981] transition-colors"
+                  className="bg-[var(--yt-bg-surface)] p-3.5 rounded-xl border border-[var(--yt-border)] flex flex-col justify-between text-left gap-2 hover:border-[var(--yt-accent)] transition-colors"
                 >
                   <div>
                     <div className="flex justify-between items-start gap-1">
-                      <span className="text-[10px] font-extrabold bg-[#202D26] text-[#34D399] px-2 py-0.5 rounded-full border border-[#10B981]/30">
+                      <span className="text-[10px] font-extrabold bg-[var(--yt-accent-soft)] text-[var(--yt-accent)] px-2 py-0.5 rounded-full border border-[var(--yt-accent)]/30">
                         {h.type_badge || h.category}
                       </span>
                       {h.rating ? (
-                        <span className="text-[11px] font-black text-[#D4B779] flex items-center gap-0.5">
-                          <Star className="w-3 h-3 fill-[#D4B779]" /> {h.rating}
+                        <span className="text-[11px] font-black text-[var(--yt-gold)] flex items-center gap-0.5">
+                          <Star className="w-3 h-3 fill-current" /> {h.rating}
                           {h.reviews ? ` (${h.reviews})` : ''}
                         </span>
                       ) : (
-                        <span className="text-[10px] font-bold text-[#A1A9A3]">
+                        <span className="text-[10px] font-bold text-[var(--yt-text-secondary)]">
                           {h.source || 'Mapped'}
                         </span>
                       )}
                     </div>
 
-                    <h4 className="text-xs font-black text-[#F5F5F0] mt-2 leading-snug line-clamp-2">
+                    <h4 className="text-xs font-black text-[var(--yt-text-primary)] mt-2 leading-snug line-clamp-2">
                       {h.name}
                     </h4>
 
-                    <p className="text-[11px] text-[#A1A9A3] flex items-center gap-1 mt-1 font-semibold">
-                      <MapPin className="w-3 h-3 text-[#10B981] flex-shrink-0" />
+                    <p className="text-[11px] text-[var(--yt-text-secondary)] flex items-center gap-1 mt-1 font-semibold">
+                      <MapPin className="w-3 h-3 text-[var(--yt-accent)] flex-shrink-0" />
                       <span className="truncate">{h.distance_display || `${h.distance_km} km`}</span>
                     </p>
 
@@ -189,7 +191,7 @@ export const HotelRecommendations: React.FC<HotelRecommendationsProps> = ({
                         {h.amenities.slice(0, 3).map((a, idx) => (
                           <span
                             key={idx}
-                            className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#111815] text-[#A1A9A3] border border-[#26362E]"
+                            className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[var(--yt-bg-card)] text-[var(--yt-text-secondary)] border border-[var(--yt-border)]"
                           >
                             {a}
                           </span>
@@ -198,8 +200,8 @@ export const HotelRecommendations: React.FC<HotelRecommendationsProps> = ({
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-[#26362E] pt-2.5 mt-1 gap-1.5">
-                    <span className="text-[11px] font-bold text-[#D4B779] truncate">
+                  <div className="flex items-center justify-between border-t border-[var(--yt-border)] pt-2.5 mt-1 gap-1.5">
+                    <span className="text-[11px] font-bold text-[var(--yt-gold)] truncate">
                       {h.price_per_night ? `₹${h.price_per_night}/night` : h.price_display}
                     </span>
 
@@ -210,7 +212,7 @@ export const HotelRecommendations: React.FC<HotelRecommendationsProps> = ({
                           target="_blank"
                           rel="noopener noreferrer"
                           title="Directions from tourist spot"
-                          className="p-1.5 rounded-lg bg-[#202D26] hover:bg-[#047857] text-[#34D399] border border-[#26362E]"
+                          className="p-1.5 rounded-lg bg-[var(--yt-bg-card)] hover:bg-[var(--yt-accent-soft)] text-[var(--yt-accent)] border border-[var(--yt-border)]"
                         >
                           <Navigation className="w-3 h-3" />
                         </a>
@@ -219,9 +221,13 @@ export const HotelRecommendations: React.FC<HotelRecommendationsProps> = ({
                         href={h.booking_link || h.maps_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[11px] font-black bg-[#10B981] hover:bg-[#34D399] text-[#080B0A] px-2.5 py-1 rounded-lg flex items-center gap-1 transition-colors"
+                        className={`text-[11px] font-black px-2.5 py-1 rounded-lg flex items-center gap-1 transition-colors ${
+                          isLight
+                            ? 'bg-[#111827] hover:bg-[#1F2937] text-white'
+                            : 'bg-[var(--yt-accent)] hover:bg-[var(--yt-accent-hover)] text-[var(--yt-text-on-accent)]'
+                        }`}
                       >
-                        <span>Map</span>
+                        <span>Google Maps</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
                     </div>
